@@ -1,0 +1,23 @@
+@startuml domain
+skinparam classAttributeIconSize 0
+class User { id; email; name; phone; photoUrl; preferences; role }
+class Hall { id; name; address; capacity }
+class Trainer { id; name; bio }
+class Section { id; name; sport; level; ageGroup; price }
+class Session { id; kind; title; startsAt; endsAt; capacity; price; isPool }
+class Booking { id; status; price; pointsEarned; paymentRef }
+class Membership { id; type; validUntil; price }
+class LoyaltyCard { tier; points }
+class Promotion { id; title; percent; active }
+class Notification { id; title; body; read }
+
+Hall "1" -- "*" Section
+Hall "1" -- "*" Session
+Trainer "0..1" -- "*" Section
+Section "0..1" -- "*" Session
+User "1" -- "*" Booking
+Session "1" -- "*" Booking
+User "1" -- "*" Membership
+User "1" -- "1" LoyaltyCard
+User "1" -- "*" Notification
+@enduml
