@@ -1,0 +1,23 @@
+@startuml er
+hide circle
+entity users { * id : bigint <<PK>> --  email : text <<unique>>  password_hash  name  phone  photo_url  preferences  role }
+entity halls { * id <<PK>> -- name  address  description  capacity }
+entity trainers { * id <<PK>> -- name  bio }
+entity sections { * id <<PK>> -- name  sport  level  age_group  description  price  hall_id <<FK>>  trainer_id <<FK>> }
+entity sessions { * id <<PK>> -- kind  title  starts_at  ends_at  capacity  price  is_pool  hall_id <<FK>>  section_id <<FK>> }
+entity bookings { * id <<PK>> -- status  price  points_earned  payment_ref  reminded  created_at  user_id <<FK>>  session_id <<FK>> }
+entity memberships { * id <<PK>> -- type  valid_until  price  user_id <<FK>> }
+entity loyalty_cards { * user_id <<PK,FK>> -- tier  points }
+entity promotions { * id <<PK>> -- title  percent  active  created_at }
+entity notifications { * id <<PK>> -- title  body  read  created_at  user_id <<FK>> }
+
+halls ||--o{ sections
+halls ||--o{ sessions
+trainers |o--o{ sections
+sections |o--o{ sessions
+users ||--o{ bookings
+sessions ||--o{ bookings
+users ||--o{ memberships
+users ||--|| loyalty_cards
+users ||--o{ notifications
+@enduml
