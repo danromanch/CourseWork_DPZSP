@@ -1,0 +1,100 @@
+@startuml class
+skinparam classAttributeIconSize 0
+package "httpapi (Controller)" {
+  class API
+}
+package "booking" {
+  class BookingFacade <<Facade>> {
+    +Quote(userID, session): Price
+    +Book(userID, sessionID): Booking
+    +Cancel(userID, bookingID)
+  }
+  interface State <<State>> {
+    +Confirm(): State
+    +Cancel(): State
+    +Complete(): State
+  }
+  class Pending
+  class Confirmed
+  class Cancelled
+  class Completed
+}
+package "pricing" {
+  interface Strategy <<Strategy>> {
+    +Apply(base): float
+  }
+  class OneTime
+  class Monthly
+  class Corporate
+  interface Price <<Decorator>> {
+    +Amount(): float
+    +Notes(): string[]
+  }
+  class PromoDiscount
+  class PremiumPool
+}
+package "loyalty" {
+  interface Creator <<Factory Method>> {
+    +Create(): Card
+  }
+  interface Card {
+    +PointsFor(amount): int
+  }
+  class StandardCreator
+  class PremiumCreator
+  class CorporateCreator
+  class Accrual
+}
+package "events" {
+  class Bus <<Observer>> {
+    +Subscribe(type, handler)
+    +Publish(event)
+  }
+}
+package "notify" {
+  interface Channel <<Adapter>> {
+    +Send(user, title, body)
+  }
+  class InApp
+  class EmailLog
+}
+package "payment" {
+  interface Gateway <<Adapter>> {
+    +Charge(user, amount): ref
+  }
+  class Adapter
+  class legacyProvider
+}
+package "store" {
+  class Store
+}
+
+API --> BookingFacade
+BookingFacade --> State
+BookingFacade --> Strategy
+BookingFacade --> Gateway
+BookingFacade --> Bus : publishes
+BookingFacade --> Store
+Pending ..|> State
+Confirmed ..|> State
+Cancelled ..|> State
+Completed ..|> State
+OneTime ..|> Strategy
+Monthly ..|> Strategy
+Corporate ..|> Strategy
+PromoDiscount ..|> Price
+PremiumPool ..|> Price
+PromoDiscount o--> Price : inner
+PremiumPool o--> Price : inner
+StandardCreator ..|> Creator
+PremiumCreator ..|> Creator
+CorporateCreator ..|> Creator
+Creator ..> Card : creates
+Accrual --> Bus : subscribes
+Accrual --> Creator
+InApp ..|> Channel
+EmailLog ..|> Channel
+Channel <-- Bus : events
+Adapter ..|> Gateway
+Adapter --> legacyProvider
+@enduml
