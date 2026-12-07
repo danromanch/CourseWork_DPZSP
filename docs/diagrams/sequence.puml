@@ -1,0 +1,32 @@
+@startuml sequence
+actor Клієнт
+participant "Vue SPA" as UI
+participant API
+participant BookingFacade as F
+participant Store
+participant "pricing.Calculate" as P
+participant Gateway
+participant Bus
+participant Accrual
+participant Notify
+
+Клієнт -> UI : «Забронювати»
+UI -> API : POST /api/bookings {sessionId}
+API -> F : Book(userID, sessionID)
+F -> Store : SessionByID
+F -> Store : ActiveMembership, Card, BestPromoPercent
+F -> P : Calculate(input)
+P --> F : Price (Strategy + Decorator)
+F -> Store : CreatePending (lock session, check seats)
+F -> Gateway : Charge(amount)
+Gateway --> F : payment ref
+F -> F : State: Pending.Confirm()
+F -> Store : SetBookingStatus(confirmed)
+F -> Bus : Publish(BookingConfirmed)
+Bus -> Accrual : нарахувати бали
+Accrual -> Bus : Publish(BonusAwarded)
+Bus -> Notify : сповіщення (in-app, email)
+F --> API : Booking
+API --> UI : 201
+UI --> Клієнт : підтвердження
+@enduml
