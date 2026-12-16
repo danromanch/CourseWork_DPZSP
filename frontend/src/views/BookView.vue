@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { api } from '../api/client'
-import type { Hall, Section, Session, Tier } from '../api/types'
+import type { Booking, Hall, Section, Session, Tier } from '../api/types'
 import MonthCalendar from '../components/MonthCalendar.vue'
 import { useAuth } from '../stores/auth'
 import { ages, dateKey, levels, longDate, money, sportNames, timeOnly } from '../format'
@@ -21,6 +21,7 @@ const pickedSession = ref<number | null>(null)
 const pickedTier = ref<number | null>(null)
 const month = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
 const loading = ref(true)
+const mine = ref(new Set<number>()) // sessions the user has already booked
 
 const title = computed(() => (isHall.value ? hall.value?.name : section.value?.name) ?? '')
 const hallName = computed(() => (isHall.value ? hall.value?.name : section.value?.hallName) ?? '')
@@ -41,6 +42,10 @@ onMounted(async () => {
     ;[section.value, tiers.value] = await Promise.all([api.get<Section>(`/sections/${props.id}`), api.get<Tier[]>(`/tiers?sectionId=${props.id}`)])
   }
   pickedTier.value = tiers.value[0]?.id ?? null
+  if (auth.isAuthed) {
+    const list = await api.get<Booking[]>('/bookings')
+    mine.value = new Set(list.filter((b) => b.status === 'pending' || b.status === 'confirmed').map((b) => b.sessionId))
+  }
   await loadSessions()
   const first = Object.keys(days.value).find((k) => days.value[k] > 0)
   if (first) pickedDate.value = first
@@ -104,14 +109,15 @@ function toCheckout() {
           <h2 class="mb-3 font-semibold">2. Оберіть час <span v-if="pickedDate" class="font-normal text-slate-500">— {{ longDate(pickedDate) }}</span></h2>
           <p v-if="!pickedDate" class="text-sm text-slate-500">Спершу оберіть дату в календарі.</p>
           <div v-else class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <button v-for="s in slots" :key="s.id" type="button" :disabled="s.taken >= s.capacity"
+            <button v-for="s in slots" :key="s.id" type="button" :disabled="s.taken >= s.capacity || mine.has(s.id)"
               class="rounded-lg border px-3 py-2 text-left text-sm transition"
               :class="pickedSession === s.id ? 'border-emerald-600 bg-emerald-600 text-white'
+                : mine.has(s.id) ? 'cursor-not-allowed border-emerald-200 bg-emerald-50 text-emerald-700'
                 : s.taken >= s.capacity ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through'
                 : 'border-slate-300 bg-white hover:border-emerald-500'"
               @click="pickedSession = s.id">
               <div class="font-semibold">{{ timeOnly(s.startsAt) }}–{{ timeOnly(s.endsAt) }}</div>
-              <div class="text-xs opacity-80">{{ isHall ? (s.taken >= s.capacity ? 'зайнято' : 'вільно') : `вільно ${s.capacity - s.taken}/${s.capacity}` }}</div>
+              <div class="text-xs opacity-80">{{ mine.has(s.id) ? '✓ вже заброньовано вами' : isHall ? (s.taken >= s.capacity ? 'зайнято' : 'вільно') : `вільно ${s.capacity - s.taken}/${s.capacity}` }}</div>
             </button>
           </div>
         </div>

@@ -57,6 +57,12 @@ func (s *Store) BookingByID(ctx context.Context, id int64) (domain.Booking, erro
 	return one[domain.Booking](ctx, s, bookingSelect+` WHERE b.id=$1`, id)
 }
 
+// DeletePending removes a booking that was never paid, so failed payments leave no trace in the history.
+func (s *Store) DeletePending(ctx context.Context, id int64) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM bookings WHERE id=$1 AND status='pending'`, id)
+	return err
+}
+
 func (s *Store) SetBookingStatus(ctx context.Context, id int64, status domain.BookingStatus, ref string) error {
 	return affected(s.pool.Exec(ctx, `UPDATE bookings SET status=$2, payment_ref = CASE WHEN $3 = '' THEN payment_ref ELSE $3 END WHERE id=$1`,
 		id, status, ref))

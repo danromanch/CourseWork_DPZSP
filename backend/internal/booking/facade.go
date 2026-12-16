@@ -18,6 +18,7 @@ type Repository interface {
 	CreatePending(ctx context.Context, userID, sessionID int64, tier domain.Tier, price float64) (domain.Booking, error)
 	BookingByID(ctx context.Context, id int64) (domain.Booking, error)
 	SetBookingStatus(ctx context.Context, id int64, status domain.BookingStatus, ref string) error
+	DeletePending(ctx context.Context, id int64) error
 }
 
 type Customer interface {
@@ -90,7 +91,8 @@ func (f *Facade) Book(ctx context.Context, userID, sessionID, tierID int64, card
 			UserID: userID, Amount: price.Amount(), Description: fmt.Sprintf("booking #%d", b.ID), Card: card,
 		})
 		if err != nil {
-			f.transition(ctx, b, StateOf(b.Status).Cancel)
+			// Nothing was paid: release the seat and forget the attempt instead of keeping a cancelled booking.
+			_ = f.repo.DeletePending(ctx, b.ID)
 			return domain.Booking{}, err
 		}
 	}
@@ -139,10 +141,4 @@ func (f *Facade) Cancel(ctx context.Context, userID, bookingID int64, isAdmin bo
 		Title: "Бронювання скасовано", Message: fmt.Sprintf("%s, %s.", b.SessionTitle, b.StartsAt.Format("02.01 15:04")),
 	})
 	return nil
-}
-
-func (f *Facade) transition(ctx context.Context, b domain.Booking, step func() (State, error)) {
-	if next, err := step(); err == nil {
-		_ = f.repo.SetBookingStatus(ctx, b.ID, next.Status(), "")
-	}
 }

@@ -28,3 +28,10 @@ export const longDate = (iso: string) =>
 export const sportNames: Record<string, string> = {
   swimming: 'Плавання', yoga: 'Йога', fitness: 'Фітнес', football: 'Футбол', tennis: 'Теніс',
 }
+
+// Ukrainian phone: +380501234567, 0501234567, with optional spaces, dashes and brackets. Empty is allowed.
+export const validPhone = (p: string) => {
+  const v = p.trim().replace(/[\s\-()]/g, '')
+  return v === '' || /^(\+380|380|0)\d{9}$/.test(v)
+}
+export const phoneHint = 'Невірний номер телефону. Приклад: +380501234567 або 0501234567'

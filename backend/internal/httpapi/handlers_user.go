@@ -31,6 +31,10 @@ func (a *API) register(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	if !domain.ValidPhone(in.Phone) {
+		writeJSON(w, http.StatusBadRequest, errBody{Error: phoneMsg})
+		return
+	}
 	u, tok, err := a.auth.Register(r.Context(), in.Email, in.Password, in.Name, in.Phone)
 	if err != nil {
 		writeErr(w, err)
@@ -66,6 +70,10 @@ func (a *API) updateMe(w http.ResponseWriter, r *http.Request) {
 	var in struct{ Name, Phone, Preferences string }
 	if err := decode(r, &in); err != nil || strings.TrimSpace(in.Name) == "" {
 		writeErr(w, domain.ErrBadInput)
+		return
+	}
+	if !domain.ValidPhone(in.Phone) {
+		writeJSON(w, http.StatusBadRequest, errBody{Error: phoneMsg})
 		return
 	}
 	id := claimsFrom(r).UserID

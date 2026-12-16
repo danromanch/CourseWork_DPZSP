@@ -27,6 +27,8 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 // writeErr maps domain errors to HTTP statuses in one place (DRY).
+const phoneMsg = "Невірний номер телефону. Приклад: +380501234567 або 0501234567"
+
 func writeErr(w http.ResponseWriter, err error) {
 	status, msg := http.StatusInternalServerError, "internal error"
 	switch {

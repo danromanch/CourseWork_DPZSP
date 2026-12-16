@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../stores/auth'
+import { phoneHint, validPhone } from '../format'
 
 const auth = useAuth()
 const router = useRouter()
@@ -13,6 +14,10 @@ const error = ref('')
 
 async function submit() {
   error.value = ''
+  if (mode.value === 'register' && !validPhone(form.phone)) {
+    error.value = phoneHint
+    return
+  }
   try {
     if (mode.value === 'login') await auth.login(form.email, form.password)
     else await auth.register(form.email, form.password, form.name, form.phone)
@@ -28,7 +33,7 @@ async function submit() {
     <h1 class="text-xl font-bold">{{ mode === 'login' ? 'Вхід' : 'Реєстрація' }}</h1>
     <template v-if="mode === 'register'">
       <div><label class="label">Імʼя</label><input v-model="form.name" class="input" required /></div>
-      <div><label class="label">Телефон</label><input v-model="form.phone" class="input" /></div>
+      <div><label class="label">Телефон</label><input v-model="form.phone" class="input" type="tel" placeholder="+380501234567" /></div>
     </template>
     <div><label class="label">Email</label><input v-model="form.email" type="email" class="input" required /></div>
     <div><label class="label">Пароль (мін. 6 символів)</label><input v-model="form.password" type="password" class="input" required minlength="6" /></div>

@@ -4,7 +4,7 @@ import { api, ApiError } from '../api/client'
 import type { Booking, LoyaltyCard, Notification, PayCard, User } from '../api/types'
 import CardForm from '../components/CardForm.vue'
 import { useAuth } from '../stores/auth'
-import { dateTime, money, statusClass, statuses, tiers } from '../format'
+import { dateTime, money, phoneHint, validPhone, statusClass, statuses, tiers } from '../format'
 
 const auth = useAuth()
 const tab = ref<'bookings' | 'profile' | 'loyalty' | 'notifications'>('bookings')
@@ -21,7 +21,7 @@ async function run(fn: () => Promise<unknown>, ok = '') {
     await fn()
     info.value = ok
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : 'Помилка'
+    error.value = e instanceof Error ? e.message : 'Помилка'
   }
 }
 
@@ -40,10 +40,17 @@ onMounted(async () => {
 })
 
 const cancel = (b: Booking) => run(async () => { await api.post(`/bookings/${b.id}/cancel`); await load() }, 'Бронювання скасовано')
-const save = () => run(async () => { auth.user = await api.put<User>('/me', profile) }, 'Профіль збережено')
+const save = () => run(async () => {
+  if (!validPhone(profile.phone)) throw new Error(phoneHint)
+  auth.user = await api.put<User>('/me', profile) }, 'Профіль збережено')
 const upgradeTier = ref<'premium' | 'corporate' | null>(null)
 const payCard = reactive<PayCard>({ number: '', expiry: '', cvc: '', holder: '' })
 const upgradePrice = { premium: 500, corporate: 1500 }
+const toStandard = () => run(async () => {
+  await api.post('/loyalty/upgrade', { tier: 'standard', card: {} })
+  upgradeTier.value = null
+  await load()
+}, 'Повернуто стандартну картку')
 const confirmUpgrade = () => run(async () => {
   await api.post('/loyalty/upgrade', { tier: upgradeTier.value, card: { ...payCard } })
   upgradeTier.value = null
@@ -108,7 +115,7 @@ const unread = () => notes.value.filter((n) => !n.read).length
 
     <form v-if="tab === 'profile'" class="card max-w-lg space-y-3" @submit.prevent="save">
       <div><label class="label">Імʼя</label><input v-model="profile.name" class="input" required /></div>
-      <div><label class="label">Телефон</label><input v-model="profile.phone" class="input" /></div>
+      <div><label class="label">Телефон</label><input v-model="profile.phone" class="input" type="tel" placeholder="+380501234567" /></div>
       <div><label class="label">Вподобання (види спорту, зручний час)</label><textarea v-model="profile.preferences" class="input" rows="3" /></div>
       <div><label class="label">Фото</label><input type="file" accept="image/png,image/jpeg,image/webp" @change="upload" /></div>
       <button class="btn">Зберегти</button>
@@ -130,6 +137,7 @@ const unread = () => notes.value.filter((n) => !n.read).length
         <div class="flex gap-2">
           <button class="btn" :disabled="card?.tier === 'premium'" @click="upgradeTier = 'premium'">Преміум — {{ upgradePrice.premium }} грн</button>
           <button class="btn-ghost" :disabled="card?.tier === 'corporate'" @click="upgradeTier = 'corporate'">Корпоративна — {{ upgradePrice.corporate }} грн</button>
+          <button class="btn-ghost" :disabled="card?.tier === 'standard'" @click="toStandard">Стандартна — безкоштовно</button>
         </div>
         <div v-if="upgradeTier" class="space-y-3 border-t border-slate-100 pt-3">
           <CardForm v-model="payCard" />
