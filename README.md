@@ -23,7 +23,7 @@ Demo halls, sections, trainers, tiers for every hall and section, a 30-day sched
 - Landing page and a separate catalog with three lists: sections (classes with a trainer), halls (hourly rental) and trainers; filters by sport, level and age group
 - «Бронювати» opens a calendar of available dates, then free hours, then the tiers of that hall or section (each one has its own set of up to 4)
 - Checkout with a mock card payment: only the card `4111 1111 1111 1111` is approved (any future expiry, any 3-digit CVC); other cards are declined with a reason
-- Memberships are different for every hall and section (own price, duration and discount); an active plan discounts bookings at that place
+- Booking is either for one day, or a membership for a period: pick the first day, the plan (different for every hall and section: own price, duration, discount) and the membership discounts bookings at that place from that day until the end of the period
 - Personal cabinet: booking history, profile with photo, loyalty card (upgrade is paid with the same mock card form)
 - Loyalty: standard, premium and corporate cards, bonus points for every booking (1 point = 1 UAH, can be spent on the checkout page; points are refunded if the booking is cancelled); some halls and sections are marked «без бонусів» and do not take part
 - Notifications: booking confirmed, reminder 24 h before, bonus awarded, new section, new promotion
@@ -60,7 +60,7 @@ UML sources (PlantUML) are in `docs/diagrams`.
 
 Public: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/halls|halls/{id}|trainers|sports|sections|sections/{id}|tiers|membership-plans|sessions|promotions` (`sessions` takes `sectionId` or `hallId`, `kind`, `from`, `to`; `tiers` takes `hallId` or `sectionId`)
 
-Authorized: `GET|PUT /api/me`, `POST /api/me/photo`, `GET /api/sessions/{id}/quote?tierId=`, `GET /api/bookings`, `POST /api/bookings` (`{sessionId, tierId, usePoints, card}`), `POST /api/bookings/{id}/cancel`, `GET /api/loyalty`, `GET|POST /api/memberships` (`{planId, card}`), `POST /api/loyalty/upgrade` (`{tier, card}`), `GET /api/notifications`, `POST /api/notifications/read`
+Authorized: `GET|PUT /api/me`, `POST /api/me/photo`, `GET /api/sessions/{id}/quote?tierId=`, `GET /api/bookings`, `POST /api/bookings` (`{sessionId, tierId, usePoints, card}`), `POST /api/bookings/{id}/cancel`, `GET /api/loyalty`, `GET|POST /api/memberships` (`{planId, from, card}`), `POST /api/loyalty/upgrade` (`{tier, card}`), `GET /api/notifications`, `POST /api/notifications/read`
 
 Admin (`/api/admin`): `stats`, `bookings`, CRUD for `halls`, `trainers`, `sections`, `tiers`, `membership-plans`, `promotions`, and `sessions` (create/delete).
 

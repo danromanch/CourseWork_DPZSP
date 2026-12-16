@@ -243,13 +243,24 @@ func (a *API) myMemberships(w http.ResponseWriter, r *http.Request) {
 func (a *API) buyMembership(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		PlanID int64        `json:"planId"`
+		From   string       `json:"from"` // first day, YYYY-MM-DD; empty = today
 		Card   payment.Card `json:"card"`
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, err)
 		return
 	}
-	if err := a.account.BuyMembership(r.Context(), claimsFrom(r).UserID, in.PlanID, in.Card); err != nil {
+	from := time.Now()
+	if in.From != "" {
+		d, err := time.ParseInLocation("2006-01-02", in.From, time.Local)
+		if err != nil {
+			writeErr(w, domain.ErrBadInput)
+			return
+		}
+		from = d
+	}
+	from = time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, time.Local)
+	if err := a.account.BuyMembership(r.Context(), claimsFrom(r).UserID, in.PlanID, from, in.Card); err != nil {
 		writeErr(w, err)
 		return
 	}

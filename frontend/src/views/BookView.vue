@@ -17,7 +17,18 @@ const hall = ref<Hall | null>(null)
 const tiers = ref<Tier[]>([])
 const plans = ref<MembershipPlan[]>([])
 const owned = ref<UserMembership[]>([])
-const activePlan = (id: number) => owned.value.find((m) => m.planId === id && new Date(m.validUntil) > new Date())
+const mode = ref<'single' | 'membership'>('single')
+const ownedFor = (id: number) => owned.value.filter((m) => m.planId === id && new Date(m.validUntil) > new Date())
+const lastDay = (iso: string) => new Date(+new Date(iso) - 864e5).toLocaleDateString('uk-UA')
+const periodEnd = (days: number) => (pickedDate.value ? new Date(+new Date(pickedDate.value + 'T00:00:00') + (days - 1) * 864e5).toLocaleDateString('uk-UA') : '')
+const startLabel = computed(() => (pickedDate.value ? new Date(pickedDate.value + 'T00:00:00').toLocaleDateString('uk-UA') : ''))
+// in membership mode any upcoming day can be the first day
+const anyDays = computed(() => {
+  const m: Record<string, number> = {}
+  const y = month.value.getFullYear(), mo = month.value.getMonth(), today = dateKey(new Date())
+  for (let d = 1; d <= new Date(y, mo + 1, 0).getDate(); d++) { const k = dateKey(new Date(y, mo, d)); if (k >= today) m[k] = 1 }
+  return m
+})
 const sessions = ref<Session[]>([])
 const pickedDate = ref('')
 const pickedSession = ref<number | null>(null)
@@ -105,12 +116,18 @@ function toCheckout() {
 
     <div class="grid gap-6 lg:grid-cols-5">
       <div class="space-y-6 lg:col-span-3">
-        <div class="card">
-          <h2 class="mb-3 font-semibold">1. Оберіть дату</h2>
-          <MonthCalendar v-model="pickedDate" :days="days" @month="onMonth" />
+        <div class="card flex gap-2 p-2">
+          <button v-for="[k, l] in [['single', 'Бронювання на один день'], ['membership', 'Абонемент на період']] as const" :key="k" type="button"
+            class="flex-1 rounded-lg px-3 py-2 text-sm font-medium transition"
+            :class="mode === k ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'" @click="mode = k">{{ l }}</button>
         </div>
 
         <div class="card">
+          <h2 class="mb-3 font-semibold">{{ mode === 'single' ? '1. Оберіть дату' : '1. Оберіть першу добу абонемента' }}</h2>
+          <MonthCalendar v-model="pickedDate" :days="mode === 'single' ? days : anyDays" @month="onMonth" />
+        </div>
+
+        <div v-if="mode === 'single'" class="card">
           <h2 class="mb-3 font-semibold">2. Оберіть час <span v-if="pickedDate" class="font-normal text-slate-500">— {{ longDate(pickedDate) }}</span></h2>
           <p v-if="!pickedDate" class="text-sm text-slate-500">Спершу оберіть дату в календарі.</p>
           <div v-else class="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -127,20 +144,23 @@ function toCheckout() {
           </div>
         </div>
 
-        <div v-if="plans.length" class="card">
-          <h2 class="mb-1 font-semibold">Абонементи цього {{ isHall ? 'залу' : 'заняття' }}</h2>
-          <p class="mb-3 text-sm text-slate-500">Знижка на всі бронювання тут протягом строку дії. Абонемент можна придбати до або після вибору часу.</p>
+        <div v-if="mode === 'membership'" class="card">
+          <h2 class="mb-1 font-semibold">2. Оберіть абонемент</h2>
+          <p class="mb-3 text-sm text-slate-500">Абонемент діє тільки в цьому {{ isHall ? 'залі' : 'занятті' }} і дає знижку на бронювання в обраний період. Разове бронювання на один день — у режимі «Бронювання на один день».</p>
+          <p v-if="!plans.length" class="text-sm text-slate-500">Для цього закладу абонементів немає.</p>
           <div class="grid gap-3 sm:grid-cols-2">
             <div v-for="pl in plans" :key="pl.id" class="rounded-xl border border-slate-200 p-4">
               <div class="flex items-baseline justify-between"><span class="font-semibold">{{ pl.name }}</span><span class="font-bold">{{ money(pl.price) }}</span></div>
               <p class="mt-1 text-sm text-slate-600">−{{ pl.discountPercent }}% на бронювання · {{ pl.days }} днів · {{ pl.kind === 'corporate' ? 'корпоративний' : 'місячний' }}</p>
-              <p v-if="activePlan(pl.id)" class="mt-2 text-sm font-medium text-emerald-700">✓ активний до {{ new Date(activePlan(pl.id)!.validUntil).toLocaleDateString('uk-UA') }}</p>
-              <RouterLink v-else :to="auth.isAuthed ? `/membership/${pl.id}` : { path: '/login', query: { next: `/membership/${pl.id}` } }" class="btn mt-3 inline-block">Придбати</RouterLink>
+              <p v-if="pickedDate" class="mt-1 text-sm font-medium text-slate-800">З {{ startLabel }} по {{ periodEnd(pl.days) }}</p>
+              <p v-for="m in ownedFor(pl.id)" :key="m.id" class="mt-1 text-xs text-emerald-700">✓ уже є: {{ new Date(m.validFrom).toLocaleDateString('uk-UA') }} – {{ lastDay(m.validUntil) }}</p>
+              <RouterLink v-if="pickedDate" :to="auth.isAuthed ? `/membership/${pl.id}?from=${pickedDate}` : { path: '/login', query: { next: `/membership/${pl.id}?from=${pickedDate}` } }" class="btn mt-3 inline-block">Придбати</RouterLink>
+              <p v-else class="mt-2 text-xs text-slate-500">Оберіть першу добу в календарі.</p>
             </div>
           </div>
         </div>
 
-        <div class="card">
+        <div v-if="mode === 'single'" class="card">
           <h2 class="mb-3 font-semibold">3. Оберіть тариф</h2>
           <div class="grid gap-3 sm:grid-cols-2">
             <label v-for="t in tiers" :key="t.id" class="cursor-pointer rounded-xl border p-4 transition"
@@ -156,7 +176,7 @@ function toCheckout() {
         </div>
       </div>
 
-      <aside class="lg:col-span-2">
+      <aside v-if="mode === 'single'" class="lg:col-span-2">
         <div class="card sticky top-4 space-y-3">
           <h2 class="font-semibold">Ваше бронювання</h2>
           <dl class="space-y-1 text-sm">

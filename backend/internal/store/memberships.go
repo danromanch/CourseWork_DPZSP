@@ -33,29 +33,29 @@ func (s *Store) DeletePlan(ctx context.Context, id int64) error {
 	return affected(s.pool.Exec(ctx, `DELETE FROM membership_plans WHERE id=$1`, id))
 }
 
-// CreateMembership records a purchase; the plan is valid for plan.Days from now.
-func (s *Store) CreateMembership(ctx context.Context, userID int64, p domain.MembershipPlan) error {
-	_, err := s.pool.Exec(ctx, `INSERT INTO user_memberships(user_id,plan_id,price,valid_until) VALUES($1,$2,$3,$4)`,
-		userID, p.ID, p.Price, time.Now().AddDate(0, 0, p.Days))
+// CreateMembership records a purchase; the plan covers plan.Days days starting at from.
+func (s *Store) CreateMembership(ctx context.Context, userID int64, p domain.MembershipPlan, from time.Time) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO user_memberships(user_id,plan_id,price,valid_from,valid_until) VALUES($1,$2,$3,$4,$5)`,
+		userID, p.ID, p.Price, from, from.AddDate(0, 0, p.Days))
 	return mapErr(err)
 }
 
 func (s *Store) UserMemberships(ctx context.Context, userID int64) ([]domain.UserMembership, error) {
 	return collect[domain.UserMembership](ctx, s, `SELECT m.id, m.plan_id, p.name AS plan_name, p.kind,
-	  COALESCE(sc.name, h.name) AS place, p.discount_percent, m.price::float8 AS price, m.valid_until
+	  COALESCE(sc.name, h.name) AS place, p.discount_percent, m.price::float8 AS price, m.valid_from, m.valid_until
 	  FROM user_memberships m JOIN membership_plans p ON p.id = m.plan_id
 	  LEFT JOIN sections sc ON sc.id = p.section_id LEFT JOIN halls h ON h.id = p.hall_id
 	  WHERE m.user_id=$1 ORDER BY m.valid_until DESC`, userID)
 }
 
 // MembershipPercent is the best discount of the user's valid plans that cover this session:
-// a section plan covers the section's classes, a hall plan covers rental of that hall.
+// only a session inside the membership period is covered; a section plan covers the section's classes, a hall plan covers rental of that hall.
 func (s *Store) MembershipPercent(ctx context.Context, userID int64, sess domain.Session) (float64, error) {
 	var pct float64
 	err := s.pool.QueryRow(ctx, `SELECT COALESCE(max(p.discount_percent),0)::float8
 	  FROM user_memberships m JOIN membership_plans p ON p.id = m.plan_id
-	  WHERE m.user_id=$1 AND m.valid_until > now()
+	  WHERE m.user_id=$1 AND m.valid_from <= $5 AND m.valid_until > $5
 	    AND ((p.section_id IS NOT NULL AND p.section_id = $2) OR (p.hall_id IS NOT NULL AND p.hall_id = $3 AND $4 = 'hall'))`,
-		userID, sess.SectionID, sess.HallID, string(sess.Kind)).Scan(&pct)
+		userID, sess.SectionID, sess.HallID, string(sess.Kind), sess.StartsAt).Scan(&pct)
 	return pct, err
 }

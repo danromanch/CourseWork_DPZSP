@@ -27,6 +27,8 @@ async function run(fn: () => Promise<unknown>, ok = '') {
 
 const memberships = ref<UserMembership[]>([])
 const isActive = (m: UserMembership) => new Date(m.validUntil) > new Date()
+const period = (m: UserMembership) => `${new Date(m.validFrom).toLocaleDateString('uk-UA')} – ${new Date(+new Date(m.validUntil) - 864e5).toLocaleDateString('uk-UA')}`
+const status = (m: UserMembership) => (new Date(m.validFrom) > new Date() ? 'Очікує початку' : isActive(m) ? 'Активний' : 'Завершено')
 
 async function load() {
   ;[bookings.value, card.value, notes.value, memberships.value] = await Promise.all([
@@ -131,9 +133,9 @@ const unread = () => notes.value.filter((n) => !n.read).length
         <li v-for="m in memberships" :key="m.id" class="flex items-center justify-between gap-3 py-3">
           <div>
             <div class="font-medium">{{ m.planName }} · {{ m.place }}</div>
-            <div class="text-sm text-slate-500">−{{ m.discountPercent }}% на бронювання · {{ money(m.price) }} · до {{ new Date(m.validUntil).toLocaleDateString('uk-UA') }}</div>
+            <div class="text-sm text-slate-500">−{{ m.discountPercent }}% на бронювання · {{ money(m.price) }} · {{ period(m) }}</div>
           </div>
-          <span class="badge" :class="isActive(m) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'">{{ isActive(m) ? 'Активний' : 'Завершено' }}</span>
+          <span class="badge" :class="isActive(m) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'">{{ status(m) }}</span>
         </li>
       </ul>
     </div>

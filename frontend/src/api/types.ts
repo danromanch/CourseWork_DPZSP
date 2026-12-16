@@ -32,7 +32,7 @@ export interface MembershipPlan {
 }
 export interface UserMembership {
   id: number; planId: number; planName: string; kind: string; place: string
-  discountPercent: number; price: number; validUntil: string
+  discountPercent: number; price: number; validFrom: string; validUntil: string
 }
 export interface Quote { price: number; maxPoints: number; notes: string[]; session: Session; tier: Tier }
 export interface PayCard { number: string; expiry: string; cvc: string; holder: string }

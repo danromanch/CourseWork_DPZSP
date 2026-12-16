@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"sportbook/internal/domain"
 	"sportbook/internal/loyalty"
@@ -12,7 +13,7 @@ type AccountRepo interface {
 	SetTier(ctx context.Context, userID int64, tier domain.CardTier) error
 	Card(ctx context.Context, userID int64) (domain.LoyaltyCard, error)
 	PlanByID(ctx context.Context, id int64) (domain.MembershipPlan, error)
-	CreateMembership(ctx context.Context, userID int64, p domain.MembershipPlan) error
+	CreateMembership(ctx context.Context, userID int64, p domain.MembershipPlan, from time.Time) error
 }
 
 // Account sells loyalty card upgrades.
@@ -46,7 +47,11 @@ func (a *Account) UpgradeCard(ctx context.Context, userID int64, tier domain.Car
 }
 
 // BuyMembership charges the card and activates a plan of one hall or section.
-func (a *Account) BuyMembership(ctx context.Context, userID, planID int64, card payment.Card) error {
+func (a *Account) BuyMembership(ctx context.Context, userID, planID int64, from time.Time, card payment.Card) error {
+	today := time.Now().Truncate(24 * time.Hour)
+	if from.Before(today.AddDate(0, 0, -1)) || from.After(today.AddDate(0, 0, 90)) {
+		return domain.ErrBadInput
+	}
 	plan, err := a.repo.PlanByID(ctx, planID)
 	if err != nil {
 		return domain.ErrBadInput
@@ -56,5 +61,5 @@ func (a *Account) BuyMembership(ctx context.Context, userID, planID int64, card 
 	}); err != nil {
 		return err
 	}
-	return a.repo.CreateMembership(ctx, userID, plan)
+	return a.repo.CreateMembership(ctx, userID, plan, from)
 }

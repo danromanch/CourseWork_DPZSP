@@ -122,6 +122,7 @@ type UserMembership struct {
 	Place           string    `db:"place" json:"place"`
 	DiscountPercent int       `db:"discount_percent" json:"discountPercent"`
 	Price           float64   `db:"price" json:"price"`
+	ValidFrom       time.Time `db:"valid_from" json:"validFrom"`
 	ValidUntil      time.Time `db:"valid_until" json:"validUntil"`
 }
 

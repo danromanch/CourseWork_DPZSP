@@ -7,7 +7,7 @@ class Section { id; name; sport; level; ageGroup; loyaltyEnabled }
 class Session { id; kind; title; startsAt; endsAt; capacity; isPool }
 class Tier { id; name; perks; price; position }
 class MembershipPlan { id; name; kind; price; days; discountPercent }
-class UserMembership { id; price; validUntil }
+class UserMembership { id; price; validFrom; validUntil }
 class Booking { id; status; price; tierName; pointsEarned; paymentRef }
 class LoyaltyCard { tier; points }
 class Promotion { id; title; percent; active }

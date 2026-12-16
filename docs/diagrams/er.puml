@@ -8,7 +8,7 @@ entity sessions { * id <<PK>> -- kind  title  starts_at  ends_at  capacity  is_p
 entity bookings { * id <<PK>> -- status  price  points_earned  payment_ref  tier_name  reminded  created_at  user_id <<FK>>  session_id <<FK>>  tier_id <<FK>> }
 entity tiers { * id <<PK>> --  name  perks  price  position  hall_id <<FK>>  section_id <<FK>> }
 entity membership_plans { * id <<PK>> --  name  kind  price  days  discount_percent  hall_id <<FK>>  section_id <<FK>> }
-entity user_memberships { * id <<PK>> --  price  valid_until  user_id <<FK>>  plan_id <<FK>> }
+entity user_memberships { * id <<PK>> --  price  valid_from  valid_until  user_id <<FK>>  plan_id <<FK>> }
 entity loyalty_cards { * user_id <<PK,FK>> -- tier  points }
 entity promotions { * id <<PK>> -- title  percent  active  created_at }
 entity notifications { * id <<PK>> -- title  body  read  created_at  user_id <<FK>> }
