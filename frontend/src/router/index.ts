@@ -4,8 +4,10 @@ import { useAuth } from '../stores/auth'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', component: () => import('../views/CatalogView.vue') },
-    { path: '/sections/:id', component: () => import('../views/SectionView.vue'), props: true },
+    { path: '/', component: () => import('../views/LandingView.vue') },
+    { path: '/catalog', component: () => import('../views/CatalogView.vue') },
+    { path: '/book/:kind/:id', component: () => import('../views/BookView.vue'), props: true },
+    { path: '/checkout', component: () => import('../views/CheckoutView.vue'), meta: { auth: true } },
     { path: '/login', component: () => import('../views/LoginView.vue') },
     { path: '/cabinet', component: () => import('../views/CabinetView.vue'), meta: { auth: true } },
     { path: '/admin', component: () => import('../views/AdminView.vue'), meta: { auth: true, admin: true } },

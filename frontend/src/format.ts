@@ -15,3 +15,16 @@ export const statusClass: Record<string, string> = {
   pending: 'bg-amber-100 text-amber-800', confirmed: 'bg-emerald-100 text-emerald-800',
   cancelled: 'bg-slate-200 text-slate-600', completed: 'bg-sky-100 text-sky-800',
 }
+
+export const dateKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+export const timeOnly = (iso: string) =>
+  new Date(iso).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
+
+export const longDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })
+
+export const sportNames: Record<string, string> = {
+  swimming: 'Плавання', yoga: 'Йога', fitness: 'Фітнес', football: 'Футбол', tennis: 'Теніс',
+}

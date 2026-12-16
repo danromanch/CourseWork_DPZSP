@@ -16,7 +16,7 @@ function logout() {
     <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
       <RouterLink to="/" class="text-lg font-bold text-emerald-700">SportBook</RouterLink>
       <div class="flex items-center gap-4 text-sm">
-        <RouterLink to="/" class="hover:text-emerald-700">Каталог</RouterLink>
+        <RouterLink to="/catalog" class="hover:text-emerald-700">Каталог</RouterLink>
         <template v-if="auth.isAuthed">
           <RouterLink to="/cabinet" class="hover:text-emerald-700">Кабінет</RouterLink>
           <RouterLink v-if="auth.isAdmin" to="/admin" class="hover:text-emerald-700">Адмінка</RouterLink>

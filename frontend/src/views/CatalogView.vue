@@ -1,53 +1,58 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
-import type { Hall, Promotion, Section, Session } from '../api/types'
-import SessionList from '../components/SessionList.vue'
-import { ages, levels, money } from '../format'
+import type { Hall, Section } from '../api/types'
+import { ages, levels, money, sportNames } from '../format'
 
+const route = useRoute()
+const router = useRouter()
+const tab = computed<'sections' | 'halls'>(() => (route.query.tab === 'halls' ? 'halls' : 'sections'))
 const sections = ref<Section[]>([])
-const sports = ref<string[]>([])
 const halls = ref<Hall[]>([])
-const promos = ref<Promotion[]>([])
-const hallSessions = ref<Session[]>([])
+const sports = ref<string[]>([])
 const filter = reactive({ sport: '', level: '', age: '' })
-const hallId = ref(0)
+const loading = ref(true)
 
 async function loadSections() {
   const q = new URLSearchParams(Object.entries(filter).filter(([, v]) => v))
   sections.value = await api.get<Section[]>(`/sections?${q}`)
 }
 
-async function loadHallSessions() {
-  const all = await api.get<Session[]>(`/sessions${hallId.value ? `?hallId=${hallId.value}` : ''}`)
-  hallSessions.value = all.filter((s) => s.kind === 'hall').slice(0, 10)
-}
-
 onMounted(async () => {
-  ;[sports.value, halls.value, promos.value] = await Promise.all([
-    api.get<string[]>('/sports'), api.get<Hall[]>('/halls'), api.get<Promotion[]>('/promotions'),
-  ])
-  await Promise.all([loadSections(), loadHallSessions()])
+  ;[halls.value, sports.value] = await Promise.all([api.get<Hall[]>('/halls'), api.get<string[]>('/sports')])
+  await loadSections()
+  loading.value = false
 })
 watch(filter, loadSections)
-watch(hallId, loadHallSessions)
+
+const setTab = (t: string) => router.replace({ path: '/catalog', query: { tab: t } })
 </script>
 
 <template>
-  <div class="space-y-8">
-    <div v-for="p in promos" :key="p.id" class="rounded-xl bg-emerald-600 p-4 text-white">
-      <b>{{ p.title }}</b> — знижка {{ p.percent }}% на всі бронювання
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-bold">Каталог</h1>
+        <p class="text-slate-600">Оберіть секцію з тренером або орендуйте зал на потрібний час.</p>
+      </div>
+      <div class="inline-flex rounded-lg border border-slate-300 bg-white p-1 text-sm">
+        <button class="rounded-md px-4 py-1.5" :class="tab === 'sections' ? 'bg-emerald-600 text-white' : 'text-slate-600'" @click="setTab('sections')">
+          Секції <span class="opacity-70">({{ sections.length }})</span>
+        </button>
+        <button class="rounded-md px-4 py-1.5" :class="tab === 'halls' ? 'bg-emerald-600 text-white' : 'text-slate-600'" @click="setTab('halls')">
+          Зали <span class="opacity-70">({{ halls.length }})</span>
+        </button>
+      </div>
     </div>
 
-    <section>
-      <h1 class="mb-4 text-2xl font-bold">Секції</h1>
-      <div class="mb-4 grid gap-3 sm:grid-cols-3">
+    <template v-if="tab === 'sections'">
+      <div class="grid gap-3 sm:grid-cols-3">
         <div>
           <label class="label">Вид спорту</label>
           <select v-model="filter.sport" class="input">
             <option value="">Усі</option>
-            <option v-for="s in sports" :key="s" :value="s">{{ s }}</option>
+            <option v-for="s in sports" :key="s" :value="s">{{ sportNames[s] ?? s }}</option>
           </select>
         </div>
         <div>
@@ -65,32 +70,47 @@ watch(hallId, loadHallSessions)
           </select>
         </div>
       </div>
-      <p v-if="!sections.length" class="text-slate-500">Нічого не знайдено.</p>
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <RouterLink v-for="s in sections" :key="s.id" :to="`/sections/${s.id}`" class="card transition hover:shadow-md">
-          <div class="mb-2 flex items-center justify-between">
-            <span class="badge bg-emerald-100 text-emerald-800">{{ s.sport }}</span>
-            <span class="font-semibold">{{ money(s.price) }}</span>
+      <p v-if="!loading && !sections.length" class="text-slate-500">Нічого не знайдено — змініть фільтри.</p>
+      <ul class="space-y-3">
+        <li v-for="s in sections" :key="s.id" class="card flex flex-wrap items-center justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <div class="mb-1 flex flex-wrap items-center gap-2">
+              <span class="badge bg-emerald-100 text-emerald-800">{{ sportNames[s.sport] ?? s.sport }}</span>
+              <span class="badge bg-slate-100 text-slate-600">{{ levels[s.level] ?? s.level }}</span>
+              <span class="badge bg-slate-100 text-slate-600">{{ ages[s.ageGroup] ?? s.ageGroup }}</span>
+              <span v-if="!s.loyaltyEnabled" class="badge bg-amber-100 text-amber-800">без бонусів</span>
+            </div>
+            <h2 class="text-lg font-semibold">{{ s.name }}</h2>
+            <p class="text-sm text-slate-600">{{ s.description }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ s.hallName }}<span v-if="s.trainerName"> · тренер {{ s.trainerName }}</span></p>
           </div>
-          <h3 class="font-semibold">{{ s.name }}</h3>
-          <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ s.description }}</p>
-          <p class="mt-3 text-xs text-slate-500">
-            {{ levels[s.level] ?? s.level }} · {{ ages[s.ageGroup] ?? s.ageGroup }}<br />
-            {{ s.hallName }}<span v-if="s.trainerName"> · {{ s.trainerName }}</span>
-          </p>
-        </RouterLink>
-      </div>
-    </section>
+          <div class="flex items-center gap-4">
+            <div class="text-right"><div class="text-xs text-slate-500">від</div><div class="text-lg font-bold">{{ money(s.priceFrom) }}</div></div>
+            <RouterLink :to="`/book/section/${s.id}`" class="btn">Бронювати</RouterLink>
+          </div>
+        </li>
+      </ul>
+    </template>
 
-    <section class="card">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-xl font-bold">Оренда залу</h2>
-        <select v-model.number="hallId" class="input max-w-xs">
-          <option :value="0">Усі зали</option>
-          <option v-for="h in halls" :key="h.id" :value="h.id">{{ h.name }}</option>
-        </select>
-      </div>
-      <SessionList :sessions="hallSessions" @booked="loadHallSessions" />
-    </section>
+    <template v-else>
+      <ul class="space-y-3">
+        <li v-for="h in halls" :key="h.id" class="card flex flex-wrap items-center justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <div class="mb-1 flex flex-wrap items-center gap-2">
+              <span class="badge bg-sky-100 text-sky-800">оренда по годинах</span>
+              <span class="badge bg-slate-100 text-slate-600">до {{ h.capacity }} осіб</span>
+              <span v-if="!h.loyaltyEnabled" class="badge bg-amber-100 text-amber-800">без бонусів</span>
+            </div>
+            <h2 class="text-lg font-semibold">{{ h.name }}</h2>
+            <p class="text-sm text-slate-600">{{ h.description }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ h.address }}</p>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-right"><div class="text-xs text-slate-500">від</div><div class="text-lg font-bold">{{ money(h.priceFrom) }}<span class="text-xs font-normal text-slate-500"> / год</span></div></div>
+            <RouterLink :to="`/book/hall/${h.id}`" class="btn">Бронювати</RouterLink>
+          </div>
+        </li>
+      </ul>
+    </template>
   </div>
 </template>
