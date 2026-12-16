@@ -5,8 +5,8 @@ package "httpapi (Controller)" {
 }
 package "booking" {
   class BookingFacade <<Facade>> {
-    +Quote(userID, session): Price
-    +Book(userID, sessionID): Booking
+    +Quote(userID, session, tier): Price
+    +Book(userID, sessionID, tierID, card): Booking
     +Cancel(userID, bookingID)
   }
   interface State <<State>> {
@@ -21,11 +21,10 @@ package "booking" {
 }
 package "pricing" {
   interface Strategy <<Strategy>> {
-    +Apply(base): float
+    +Apply(tierPrice, session): float
   }
-  class OneTime
-  class Monthly
-  class Corporate
+  class PerSession
+  class Hourly
   interface Price <<Decorator>> {
     +Amount(): float
     +Notes(): string[]
@@ -60,7 +59,7 @@ package "notify" {
 }
 package "payment" {
   interface Gateway <<Adapter>> {
-    +Charge(user, amount): ref
+    +Charge(Request{user, amount, card}): ref
   }
   class Adapter
   class legacyProvider
@@ -79,9 +78,8 @@ Pending ..|> State
 Confirmed ..|> State
 Cancelled ..|> State
 Completed ..|> State
-OneTime ..|> Strategy
-Monthly ..|> Strategy
-Corporate ..|> Strategy
+PerSession ..|> Strategy
+Hourly ..|> Strategy
 PromoDiscount ..|> Price
 PremiumPool ..|> Price
 PromoDiscount o--> Price : inner

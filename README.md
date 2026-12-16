@@ -16,14 +16,15 @@ Open http://localhost:8080.
 | Client | client@sportbook.local  | client123 |
 | Admin  | admin@sportbook.local   | admin123  |
 
-Demo halls, sections, trainers, a 14-day schedule and one promotion are created on the first start (`SEED=true`).
+Demo halls, sections, trainers, tiers for every hall and section, a 30-day schedule (section classes plus hourly hall slots) and one promotion are created on the first start (`SEED=true`).
 
 ## Features
 
-- Catalog of halls, sections and trainers, filters by sport, level and age group
-- Booking of a seat in a section or of a whole hall, price quote before paying, cancellation
-- Personal cabinet: booking history, profile with photo, memberships (one-time, monthly, corporate), loyalty card
-- Loyalty: standard, premium and corporate cards, bonus points for every booking
+- Landing page and a separate catalog with two lists: halls (hourly rental) and sections (classes with a trainer); filters by sport, level and age group
+- «Бронювати» opens a calendar of available dates, then free hours, then the tiers of that hall or section (each one has its own set of up to 4)
+- Checkout with a mock card payment: only the card `4111 1111 1111 1111` is approved (any future expiry, any 3-digit CVC); other cards are declined with a reason
+- Personal cabinet: booking history, profile with photo, loyalty card (upgrade is paid with the same mock card form)
+- Loyalty: standard, premium and corporate cards, bonus points for every booking; some halls and sections are marked «без бонусів» and do not take part
 - Notifications: booking confirmed, reminder 24 h before, bonus awarded, new section, new promotion
 - Admin panel: halls, sections, trainers, schedule, promotions, bookings, reports
 
@@ -42,13 +43,13 @@ Vue SPA ──HTTP/JSON──> httpapi (controllers) ──> booking.Facade / se
 
 | GoF pattern | Where | Why |
 |---|---|---|
-| Strategy | `internal/pricing` | price depends on the membership type |
+| Strategy | `internal/pricing` | price of a tier: per class for a section, per hour for a hall rental |
 | Decorator | `internal/pricing` | promotion and premium-pool rules stack on a price |
 | State | `internal/booking/state.go` | booking lifecycle and allowed transitions |
 | Observer | `internal/events` | booking does not know about bonuses and notifications |
 | Factory Method | `internal/loyalty/card.go` | creates cards with their own bonus rules |
 | Facade | `internal/booking/facade.go` | one entry point for quote, payment, confirmation |
-| Adapter | `internal/payment`, `internal/notify` | provider and channels hide behind our interfaces |
+| Adapter | `internal/payment`, `internal/notify` | the legacy card provider (cents, `MakeTransaction`) and the channels hide behind our interfaces |
 
 Principles: SOLID (small consumer-side interfaces, wiring only in `cmd/server/main.go`), GRASP (Controller, Information Expert, Creator, Pure Fabrication, Indirection, Protected Variations), KISS, YAGNI (no ORM, no broker, no extra roles), DRY (one error mapper, generic row scanning, one CRUD component in the admin UI).
 
@@ -56,11 +57,13 @@ UML sources (PlantUML) are in `docs/diagrams`.
 
 ## REST API
 
-Public: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/halls|trainers|sports|sections|sessions|promotions`
+Public: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/halls|halls/{id}|trainers|sports|sections|sections/{id}|tiers|sessions|promotions` (`sessions` takes `sectionId` or `hallId`, `kind`, `from`, `to`; `tiers` takes `hallId` or `sectionId`)
 
-Authorized: `GET|PUT /api/me`, `POST /api/me/photo`, `GET /api/sessions/{id}/quote`, `GET|POST /api/bookings`, `POST /api/bookings/{id}/cancel`, `GET|POST /api/memberships`, `GET /api/loyalty`, `POST /api/loyalty/upgrade`, `GET /api/notifications`, `POST /api/notifications/read`
+Authorized: `GET|PUT /api/me`, `POST /api/me/photo`, `GET /api/sessions/{id}/quote?tierId=`, `GET /api/bookings`, `POST /api/bookings` (`{sessionId, tierId, card}`), `POST /api/bookings/{id}/cancel`, `GET /api/loyalty`, `POST /api/loyalty/upgrade` (`{tier, card}`), `GET /api/notifications`, `POST /api/notifications/read`
 
-Admin (`/api/admin`): `stats`, `bookings`, CRUD for `halls`, `trainers`, `sections`, `sessions` (create/delete), `promotions`.
+Admin (`/api/admin`): `stats`, `bookings`, CRUD for `halls`, `trainers`, `sections`, `tiers`, `promotions`, and `sessions` (create/delete).
+
+A declined payment returns HTTP 402 with the reason from the gateway.
 
 ## Development
 

@@ -10,16 +10,16 @@ participant Bus
 participant Accrual
 participant Notify
 
-Клієнт -> UI : «Забронювати»
-UI -> API : POST /api/bookings {sessionId}
-API -> F : Book(userID, sessionID)
+Клієнт -> UI : дата, година, тариф, картка
+UI -> API : POST /api/bookings {sessionId, tierId, card}
+API -> F : Book(userID, sessionID, tierID, card)
 F -> Store : SessionByID
-F -> Store : ActiveMembership, Card, BestPromoPercent
+F -> Store : TierByID, Card, BestPromoPercent
 F -> P : Calculate(input)
 P --> F : Price (Strategy + Decorator)
 F -> Store : CreatePending (lock session, check seats)
-F -> Gateway : Charge(amount)
-Gateway --> F : payment ref
+F -> Gateway : Charge(amount, card)
+Gateway --> F : payment ref або відмова (402)
 F -> F : State: Pending.Confirm()
 F -> Store : SetBookingStatus(confirmed)
 F -> Bus : Publish(BookingConfirmed)
