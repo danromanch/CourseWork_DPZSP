@@ -6,31 +6,6 @@ import (
 	"sportbook/internal/domain"
 )
 
-// ---- memberships ----
-
-func (s *Store) ActiveMembership(ctx context.Context, userID int64) (*domain.Membership, error) {
-	m, err := one[domain.Membership](ctx, s, `SELECT id,user_id,type,valid_until,price FROM memberships
-	  WHERE user_id=$1 AND valid_until > now() ORDER BY valid_until DESC LIMIT 1`, userID)
-	if err == domain.ErrNotFound {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &m, nil
-}
-
-func (s *Store) UserMemberships(ctx context.Context, userID int64) ([]domain.Membership, error) {
-	return collect[domain.Membership](ctx, s, `SELECT id,user_id,type,valid_until,price FROM memberships
-	  WHERE user_id=$1 ORDER BY valid_until DESC`, userID)
-}
-
-func (s *Store) CreateMembership(ctx context.Context, m domain.Membership) (domain.Membership, error) {
-	err := s.pool.QueryRow(ctx, `INSERT INTO memberships(user_id,type,valid_until,price) VALUES($1,$2,$3,$4) RETURNING id`,
-		m.UserID, m.Type, m.ValidUntil, m.Price).Scan(&m.ID)
-	return m, mapErr(err)
-}
-
 // ---- loyalty ----
 
 func (s *Store) Card(ctx context.Context, userID int64) (domain.LoyaltyCard, error) {

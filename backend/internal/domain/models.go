@@ -31,6 +31,9 @@ type Hall struct {
 	Address     string `db:"address" json:"address"`
 	Description string `db:"description" json:"description"`
 	Capacity    int    `db:"capacity" json:"capacity"`
+	// LoyaltyEnabled tells whether loyalty cards (bonus points, premium perks) apply to this hall.
+	LoyaltyEnabled bool    `db:"loyalty_enabled" json:"loyaltyEnabled"`
+	PriceFrom      float64 `db:"price_from" json:"priceFrom"`
 }
 
 type Trainer struct {
@@ -40,17 +43,18 @@ type Trainer struct {
 }
 
 type Section struct {
-	ID          int64   `db:"id" json:"id"`
-	Name        string  `db:"name" json:"name"`
-	Sport       string  `db:"sport" json:"sport"`
-	Level       string  `db:"level" json:"level"`
-	AgeGroup    string  `db:"age_group" json:"ageGroup"`
-	Description string  `db:"description" json:"description"`
-	HallID      int64   `db:"hall_id" json:"hallId"`
-	TrainerID   *int64  `db:"trainer_id" json:"trainerId"`
-	Price       float64 `db:"price" json:"price"`
-	HallName    string  `db:"hall_name" json:"hallName"`
-	TrainerName *string `db:"trainer_name" json:"trainerName"`
+	ID             int64   `db:"id" json:"id"`
+	Name           string  `db:"name" json:"name"`
+	Sport          string  `db:"sport" json:"sport"`
+	Level          string  `db:"level" json:"level"`
+	AgeGroup       string  `db:"age_group" json:"ageGroup"`
+	Description    string  `db:"description" json:"description"`
+	HallID         int64   `db:"hall_id" json:"hallId"`
+	TrainerID      *int64  `db:"trainer_id" json:"trainerId"`
+	HallName       string  `db:"hall_name" json:"hallName"`
+	LoyaltyEnabled bool    `db:"loyalty_enabled" json:"loyaltyEnabled"`
+	PriceFrom      float64 `db:"price_from" json:"priceFrom"`
+	TrainerName    *string `db:"trainer_name" json:"trainerName"`
 }
 
 type SectionFilter struct {
@@ -74,13 +78,28 @@ type Session struct {
 	StartsAt  time.Time   `db:"starts_at" json:"startsAt"`
 	EndsAt    time.Time   `db:"ends_at" json:"endsAt"`
 	Capacity  int         `db:"capacity" json:"capacity"`
-	Price     float64     `db:"price" json:"price"`
 	IsPool    bool        `db:"is_pool" json:"isPool"`
-	Taken     int         `db:"taken" json:"taken"`
-	HallName  string      `db:"hall_name" json:"hallName"`
+	// LoyaltyEnabled is inherited from the hall or section that owns the session.
+	LoyaltyEnabled bool   `db:"loyalty_enabled" json:"loyaltyEnabled"`
+	Taken          int    `db:"taken" json:"taken"`
+	HallName       string `db:"hall_name" json:"hallName"`
 }
 
 func (s Session) Free() int { return s.Capacity - s.Taken }
+
+// Hours is the session length in hours (used by hourly pricing of hall rental).
+func (s Session) Hours() float64 { return s.EndsAt.Sub(s.StartsAt).Hours() }
+
+// Tier is a booking package of a hall or section (basic, standard, premium, VIP...).
+type Tier struct {
+	ID        int64   `db:"id" json:"id"`
+	HallID    *int64  `db:"hall_id" json:"hallId"`
+	SectionID *int64  `db:"section_id" json:"sectionId"`
+	Name      string  `db:"name" json:"name"`
+	Perks     string  `db:"perks" json:"perks"`
+	Price     float64 `db:"price" json:"price"`
+	Position  int     `db:"position" json:"position"`
+}
 
 type BookingStatus string
 
@@ -99,6 +118,7 @@ type Booking struct {
 	Price          float64       `db:"price" json:"price"`
 	PointsEarned   int           `db:"points_earned" json:"pointsEarned"`
 	PaymentRef     string        `db:"payment_ref" json:"paymentRef"`
+	TierName       string        `db:"tier_name" json:"tierName"`
 	CreatedAt      time.Time     `db:"created_at" json:"createdAt"`
 	SessionTitle   string        `db:"session_title" json:"sessionTitle"`
 	StartsAt       time.Time     `db:"starts_at" json:"startsAt"`
@@ -106,23 +126,6 @@ type Booking struct {
 	UserEmail      string        `db:"user_email" json:"userEmail,omitempty"`
 	PriceBreakdown string        `db:"-" json:"priceBreakdown,omitempty"`
 }
-
-type MembershipType string
-
-const (
-	MembershipMonthly   MembershipType = "monthly"
-	MembershipCorporate MembershipType = "corporate"
-)
-
-type Membership struct {
-	ID         int64          `db:"id" json:"id"`
-	UserID     int64          `db:"user_id" json:"userId"`
-	Type       MembershipType `db:"type" json:"type"`
-	ValidUntil time.Time      `db:"valid_until" json:"validUntil"`
-	Price      float64        `db:"price" json:"price"`
-}
-
-func (m Membership) Active(now time.Time) bool { return m.ValidUntil.After(now) }
 
 type CardTier string
 

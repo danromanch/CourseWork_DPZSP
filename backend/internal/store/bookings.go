@@ -7,12 +7,12 @@ import (
 	"sportbook/internal/domain"
 )
 
-const bookingSelect = `SELECT b.id, b.user_id, b.session_id, b.status, b.price, b.points_earned, b.payment_ref, b.created_at,
+const bookingSelect = `SELECT b.id, b.user_id, b.session_id, b.status, b.price, b.points_earned, b.payment_ref, b.tier_name, b.created_at,
   x.title AS session_title, x.starts_at, h.name AS hall_name, u.email AS user_email
   FROM bookings b JOIN sessions x ON x.id = b.session_id JOIN halls h ON h.id = x.hall_id JOIN users u ON u.id = b.user_id`
 
 // CreatePending reserves a seat atomically: the session row is locked while capacity is checked.
-func (s *Store) CreatePending(ctx context.Context, userID, sessionID int64, price float64) (domain.Booking, error) {
+func (s *Store) CreatePending(ctx context.Context, userID, sessionID int64, tier domain.Tier, price float64) (domain.Booking, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return domain.Booking{}, err
@@ -43,8 +43,8 @@ func (s *Store) CreatePending(ctx context.Context, userID, sessionID int64, pric
 		return domain.Booking{}, domain.ErrConflict
 	}
 	var id int64
-	if err = tx.QueryRow(ctx, `INSERT INTO bookings(user_id,session_id,status,price) VALUES($1,$2,'pending',$3) RETURNING id`,
-		userID, sessionID, price).Scan(&id); err != nil {
+	if err = tx.QueryRow(ctx, `INSERT INTO bookings(user_id,session_id,status,price,tier_id,tier_name) VALUES($1,$2,'pending',$3,$4,$5) RETURNING id`,
+		userID, sessionID, price, tier.ID, tier.Name).Scan(&id); err != nil {
 		return domain.Booking{}, mapErr(err)
 	}
 	if err = tx.Commit(ctx); err != nil {

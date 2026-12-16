@@ -9,19 +9,26 @@ import (
 
 // ---- halls ----
 
+const hallSelect = `SELECT h.id, h.name, h.address, h.description, h.capacity, h.loyalty_enabled,
+  COALESCE((SELECT min(t.price) FROM tiers t WHERE t.hall_id = h.id), 0)::float8 AS price_from FROM halls h`
+
 func (s *Store) ListHalls(ctx context.Context) ([]domain.Hall, error) {
-	return collect[domain.Hall](ctx, s, `SELECT id,name,address,description,capacity FROM halls ORDER BY name`)
+	return collect[domain.Hall](ctx, s, hallSelect+` ORDER BY h.name`)
+}
+
+func (s *Store) HallByID(ctx context.Context, id int64) (domain.Hall, error) {
+	return one[domain.Hall](ctx, s, hallSelect+` WHERE h.id=$1`, id)
 }
 
 func (s *Store) CreateHall(ctx context.Context, h domain.Hall) (domain.Hall, error) {
-	err := s.pool.QueryRow(ctx, `INSERT INTO halls(name,address,description,capacity) VALUES($1,$2,$3,$4) RETURNING id`,
-		h.Name, h.Address, h.Description, h.Capacity).Scan(&h.ID)
+	err := s.pool.QueryRow(ctx, `INSERT INTO halls(name,address,description,capacity,loyalty_enabled) VALUES($1,$2,$3,$4,$5) RETURNING id`,
+		h.Name, h.Address, h.Description, h.Capacity, h.LoyaltyEnabled).Scan(&h.ID)
 	return h, mapErr(err)
 }
 
 func (s *Store) UpdateHall(ctx context.Context, h domain.Hall) error {
-	return affected(s.pool.Exec(ctx, `UPDATE halls SET name=$2,address=$3,description=$4,capacity=$5 WHERE id=$1`,
-		h.ID, h.Name, h.Address, h.Description, h.Capacity))
+	return affected(s.pool.Exec(ctx, `UPDATE halls SET name=$2,address=$3,description=$4,capacity=$5,loyalty_enabled=$6 WHERE id=$1`,
+		h.ID, h.Name, h.Address, h.Description, h.Capacity, h.LoyaltyEnabled))
 }
 
 func (s *Store) DeleteHall(ctx context.Context, id int64) error {
@@ -50,7 +57,8 @@ func (s *Store) DeleteTrainer(ctx context.Context, id int64) error {
 // ---- sections ----
 
 const sectionSelect = `SELECT s.id, s.name, s.sport, s.level, s.age_group, s.description, s.hall_id, s.trainer_id,
-  s.price, h.name AS hall_name, t.name AS trainer_name
+  h.name AS hall_name, t.name AS trainer_name, s.loyalty_enabled,
+  COALESCE((SELECT min(x.price) FROM tiers x WHERE x.section_id = s.id), 0)::float8 AS price_from
   FROM sections s JOIN halls h ON h.id = s.hall_id LEFT JOIN trainers t ON t.id = s.trainer_id`
 
 func (s *Store) ListSections(ctx context.Context, f domain.SectionFilter) ([]domain.Section, error) {
@@ -64,16 +72,16 @@ func (s *Store) SectionByID(ctx context.Context, id int64) (domain.Section, erro
 }
 
 func (s *Store) CreateSection(ctx context.Context, c domain.Section) (domain.Section, error) {
-	err := s.pool.QueryRow(ctx, `INSERT INTO sections(name,sport,level,age_group,description,hall_id,trainer_id,price)
+	err := s.pool.QueryRow(ctx, `INSERT INTO sections(name,sport,level,age_group,description,hall_id,trainer_id,loyalty_enabled)
 	  VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-		c.Name, c.Sport, c.Level, c.AgeGroup, c.Description, c.HallID, c.TrainerID, c.Price).Scan(&c.ID)
+		c.Name, c.Sport, c.Level, c.AgeGroup, c.Description, c.HallID, c.TrainerID, c.LoyaltyEnabled).Scan(&c.ID)
 	return c, mapErr(err)
 }
 
 func (s *Store) UpdateSection(ctx context.Context, c domain.Section) error {
 	return affected(s.pool.Exec(ctx, `UPDATE sections SET name=$2,sport=$3,level=$4,age_group=$5,description=$6,
-	  hall_id=$7,trainer_id=$8,price=$9 WHERE id=$1`,
-		c.ID, c.Name, c.Sport, c.Level, c.AgeGroup, c.Description, c.HallID, c.TrainerID, c.Price))
+	  hall_id=$7,trainer_id=$8,loyalty_enabled=$9 WHERE id=$1`,
+		c.ID, c.Name, c.Sport, c.Level, c.AgeGroup, c.Description, c.HallID, c.TrainerID, c.LoyaltyEnabled))
 }
 
 func (s *Store) DeleteSection(ctx context.Context, id int64) error {
@@ -97,17 +105,54 @@ func (s *Store) Sports(ctx context.Context) ([]string, error) {
 	return out, rows.Err()
 }
 
+// ---- tiers ----
+
+const tierCols = `id, hall_id, section_id, name, perks, price::float8 AS price, position`
+
+// ListTiers returns the tiers of a hall or of a section, cheapest first.
+func (s *Store) ListTiers(ctx context.Context, hallID, sectionID int64) ([]domain.Tier, error) {
+	return collect[domain.Tier](ctx, s, `SELECT `+tierCols+` FROM tiers
+	  WHERE ($1 = 0 OR hall_id = $1) AND ($2 = 0 OR section_id = $2) ORDER BY position, price`, hallID, sectionID)
+}
+
+func (s *Store) TierByID(ctx context.Context, id int64) (domain.Tier, error) {
+	return one[domain.Tier](ctx, s, `SELECT `+tierCols+` FROM tiers WHERE id=$1`, id)
+}
+
+func (s *Store) CreateTier(ctx context.Context, t domain.Tier) (domain.Tier, error) {
+	err := s.pool.QueryRow(ctx, `INSERT INTO tiers(hall_id,section_id,name,perks,price,position) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,
+		t.HallID, t.SectionID, t.Name, t.Perks, t.Price, t.Position).Scan(&t.ID)
+	return t, mapErr(err)
+}
+
+func (s *Store) UpdateTier(ctx context.Context, t domain.Tier) error {
+	return affected(s.pool.Exec(ctx, `UPDATE tiers SET hall_id=$2,section_id=$3,name=$4,perks=$5,price=$6,position=$7 WHERE id=$1`,
+		t.ID, t.HallID, t.SectionID, t.Name, t.Perks, t.Price, t.Position))
+}
+
+func (s *Store) DeleteTier(ctx context.Context, id int64) error {
+	return affected(s.pool.Exec(ctx, `DELETE FROM tiers WHERE id=$1`, id))
+}
+
 // ---- sessions ----
 
-const sessionSelect = `SELECT x.id, x.kind, x.section_id, x.hall_id, x.title, x.starts_at, x.ends_at, x.capacity, x.price,
-  x.is_pool, h.name AS hall_name,
+const sessionSelect = `SELECT x.id, x.kind, x.section_id, x.hall_id, x.title, x.starts_at, x.ends_at, x.capacity,
+  x.is_pool, COALESCE(sc.loyalty_enabled, h.loyalty_enabled) AS loyalty_enabled, h.name AS hall_name,
   (SELECT count(*) FROM bookings b WHERE b.session_id = x.id AND b.status <> 'cancelled')::int AS taken
-  FROM sessions x JOIN halls h ON h.id = x.hall_id`
+  FROM sessions x JOIN halls h ON h.id = x.hall_id LEFT JOIN sections sc ON sc.id = x.section_id`
 
-func (s *Store) ListSessions(ctx context.Context, sectionID, hallID int64, from time.Time) ([]domain.Session, error) {
+// SessionQuery selects slots of one section or one hall inside a time window.
+type SessionQuery struct {
+	SectionID, HallID int64
+	Kind              domain.SessionKind // optional
+	From, To          time.Time
+}
+
+func (s *Store) ListSessions(ctx context.Context, q SessionQuery) ([]domain.Session, error) {
 	return collect[domain.Session](ctx, s, sessionSelect+`
-	  WHERE x.starts_at >= $1 AND ($2 = 0 OR x.section_id = $2) AND ($3 = 0 OR x.hall_id = $3)
-	  ORDER BY x.starts_at LIMIT 200`, from, sectionID, hallID)
+	  WHERE x.starts_at >= $1 AND x.starts_at < $2 AND ($3 = 0 OR x.section_id = $3) AND ($4 = 0 OR x.hall_id = $4)
+	    AND ($5 = '' OR x.kind = $5)
+	  ORDER BY x.starts_at LIMIT 2000`, q.From, q.To, q.SectionID, q.HallID, string(q.Kind))
 }
 
 func (s *Store) SessionByID(ctx context.Context, id int64) (domain.Session, error) {
@@ -115,9 +160,9 @@ func (s *Store) SessionByID(ctx context.Context, id int64) (domain.Session, erro
 }
 
 func (s *Store) CreateSession(ctx context.Context, x domain.Session) (domain.Session, error) {
-	err := s.pool.QueryRow(ctx, `INSERT INTO sessions(kind,section_id,hall_id,title,starts_at,ends_at,capacity,price,is_pool)
-	  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-		x.Kind, x.SectionID, x.HallID, x.Title, x.StartsAt, x.EndsAt, x.Capacity, x.Price, x.IsPool).Scan(&x.ID)
+	err := s.pool.QueryRow(ctx, `INSERT INTO sessions(kind,section_id,hall_id,title,starts_at,ends_at,capacity,is_pool)
+	  VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+		x.Kind, x.SectionID, x.HallID, x.Title, x.StartsAt, x.EndsAt, x.Capacity, x.IsPool).Scan(&x.ID)
 	return x, mapErr(err)
 }
 
