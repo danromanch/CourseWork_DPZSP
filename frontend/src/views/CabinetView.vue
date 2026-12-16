@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { api, ApiError } from '../api/client'
-import type { Booking, LoyaltyCard, Notification, PayCard, User } from '../api/types'
+import type { Booking, LoyaltyCard, Notification, PayCard, User, UserMembership } from '../api/types'
 import CardForm from '../components/CardForm.vue'
 import { useAuth } from '../stores/auth'
 import { dateTime, money, phoneHint, validPhone, statusClass, statuses, tiers } from '../format'
 
 const auth = useAuth()
-const tab = ref<'bookings' | 'profile' | 'loyalty' | 'notifications'>('bookings')
+const tab = ref<'bookings' | 'profile' | 'memberships' | 'loyalty' | 'notifications'>('bookings')
 const bookings = ref<Booking[]>([])
 const card = ref<LoyaltyCard | null>(null)
 const notes = ref<Notification[]>([])
@@ -25,9 +25,13 @@ async function run(fn: () => Promise<unknown>, ok = '') {
   }
 }
 
+const memberships = ref<UserMembership[]>([])
+const isActive = (m: UserMembership) => new Date(m.validUntil) > new Date()
+
 async function load() {
-  ;[bookings.value, card.value, notes.value] = await Promise.all([
+  ;[bookings.value, card.value, notes.value, memberships.value] = await Promise.all([
     api.get<Booking[]>('/bookings'), api.get<LoyaltyCard>('/loyalty'), api.get<Notification[]>('/notifications'),
+    api.get<UserMembership[]>('/memberships'),
   ])
 }
 
@@ -88,7 +92,7 @@ const unread = () => notes.value.filter((n) => !n.read).length
     </div>
 
     <div class="flex gap-2 border-b border-slate-200">
-      <button v-for="[k, l] in [['bookings', 'Бронювання'], ['profile', 'Профіль'], ['loyalty', 'Картка лояльності'], ['notifications', 'Сповіщення']] as const"
+      <button v-for="[k, l] in [['bookings', 'Бронювання'], ['profile', 'Профіль'], ['memberships', 'Абонементи'], ['loyalty', 'Картка лояльності'], ['notifications', 'Сповіщення']] as const"
         :key="k" class="-mb-px border-b-2 px-3 py-2 text-sm" :class="tab === k ? 'border-emerald-600 font-semibold text-emerald-700' : 'border-transparent text-slate-600'"
         @click="tab = k">
         {{ l }}<span v-if="k === 'notifications' && unread()" class="badge ml-1 bg-red-100 text-red-700">{{ unread() }}</span>
@@ -120,6 +124,19 @@ const unread = () => notes.value.filter((n) => !n.read).length
       <div><label class="label">Фото</label><input type="file" accept="image/png,image/jpeg,image/webp" @change="upload" /></div>
       <button class="btn">Зберегти</button>
     </form>
+
+    <div v-if="tab === 'memberships'" class="card">
+      <p v-if="!memberships.length" class="text-slate-500">Абонементів немає. Їх можна придбати на сторінці бронювання залу чи секції.</p>
+      <ul class="divide-y divide-slate-100">
+        <li v-for="m in memberships" :key="m.id" class="flex items-center justify-between gap-3 py-3">
+          <div>
+            <div class="font-medium">{{ m.planName }} · {{ m.place }}</div>
+            <div class="text-sm text-slate-500">−{{ m.discountPercent }}% на бронювання · {{ money(m.price) }} · до {{ new Date(m.validUntil).toLocaleDateString('uk-UA') }}</div>
+          </div>
+          <span class="badge" :class="isActive(m) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'">{{ isActive(m) ? 'Активний' : 'Завершено' }}</span>
+        </li>
+      </ul>
+    </div>
 
     <div v-if="tab === 'loyalty'" class="grid gap-4 md:grid-cols-2">
       <div class="card space-y-3">

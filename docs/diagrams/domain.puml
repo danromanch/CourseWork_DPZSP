@@ -6,6 +6,8 @@ class Trainer { id; name; bio }
 class Section { id; name; sport; level; ageGroup; loyaltyEnabled }
 class Session { id; kind; title; startsAt; endsAt; capacity; isPool }
 class Tier { id; name; perks; price; position }
+class MembershipPlan { id; name; kind; price; days; discountPercent }
+class UserMembership { id; price; validUntil }
 class Booking { id; status; price; tierName; pointsEarned; paymentRef }
 class LoyaltyCard { tier; points }
 class Promotion { id; title; percent; active }
@@ -20,6 +22,10 @@ Session "1" -- "*" Booking
 Hall "0..1" -- "*" Tier
 Section "0..1" -- "*" Tier
 Tier "0..1" -- "*" Booking
+Hall "0..1" -- "*" MembershipPlan
+Section "0..1" -- "*" MembershipPlan
+MembershipPlan "1" -- "*" UserMembership
+User "1" -- "*" UserMembership
 User "1" -- "1" LoyaltyCard
 User "1" -- "*" Notification
 @enduml

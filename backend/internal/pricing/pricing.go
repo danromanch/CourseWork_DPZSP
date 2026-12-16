@@ -66,6 +66,17 @@ func (p PremiumPool) Notes() []string {
 	return append(p.Inner.Notes(), "преміум-картка: безкоштовний басейн")
 }
 
+// MembershipDiscount applies the discount of the user's membership at this hall or section.
+type MembershipDiscount struct {
+	Inner   Price
+	Percent float64
+}
+
+func (m MembershipDiscount) Amount() float64 { return m.Inner.Amount() * (1 - m.Percent/100) }
+func (m MembershipDiscount) Notes() []string {
+	return append(m.Inner.Notes(), fmt.Sprintf("абонемент -%.0f%%", m.Percent))
+}
+
 // PromoDiscount applies an active promotion.
 type PromoDiscount struct {
 	Inner   Price
@@ -83,12 +94,17 @@ type Input struct {
 	Tier         domain.Tier
 	CardTier     domain.CardTier
 	PromoPercent float64
+	// MembershipPercent is the discount of the user's valid membership at this place (0 if none).
+	MembershipPercent float64
 }
 
 // Calculate builds the decorator chain and returns the final price.
 func Calculate(in Input) Price {
 	s := StrategyFor(in.Session.Kind)
 	var p Price = basePrice{amount: s.Apply(in.Tier.Price, in.Session), note: fmt.Sprintf("«%s»: %s", in.Tier.Name, s.Name())}
+	if in.MembershipPercent > 0 {
+		p = MembershipDiscount{Inner: p, Percent: in.MembershipPercent}
+	}
 	if in.PromoPercent > 0 {
 		p = PromoDiscount{Inner: p, Percent: in.PromoPercent}
 	}

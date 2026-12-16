@@ -26,6 +26,14 @@ export interface Tier {
 export interface LoyaltyCard { tier: 'standard' | 'premium' | 'corporate'; points: number }
 export interface Promotion { id: number; title: string; percent: number; active: boolean }
 export interface Notification { id: number; title: string; body: string; read: boolean; createdAt: string }
+export interface MembershipPlan {
+  id: number; hallId: number | null; sectionId: number | null; name: string
+  kind: 'monthly' | 'corporate'; price: number; days: number; discountPercent: number
+}
+export interface UserMembership {
+  id: number; planId: number; planName: string; kind: string; place: string
+  discountPercent: number; price: number; validUntil: string
+}
 export interface Quote { price: number; maxPoints: number; notes: string[]; session: Session; tier: Tier }
 export interface PayCard { number: string; expiry: string; cvc: string; holder: string }
 export interface Stats { users: number; bookings: number; revenue: number; topSections: { name: string; count: number }[] }

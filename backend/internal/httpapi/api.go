@@ -36,6 +36,11 @@ type Repo interface {
 	DeleteSection(ctx context.Context, id int64) error
 	Sports(ctx context.Context) ([]string, error)
 	ListSessions(ctx context.Context, q store.SessionQuery) ([]domain.Session, error)
+	ListPlans(ctx context.Context, hallID, sectionID int64) ([]domain.MembershipPlan, error)
+	CreatePlan(ctx context.Context, p domain.MembershipPlan) (domain.MembershipPlan, error)
+	UpdatePlan(ctx context.Context, p domain.MembershipPlan) error
+	DeletePlan(ctx context.Context, id int64) error
+	UserMemberships(ctx context.Context, userID int64) ([]domain.UserMembership, error)
 	ListTiers(ctx context.Context, hallID, sectionID int64) ([]domain.Tier, error)
 	CreateTier(ctx context.Context, t domain.Tier) (domain.Tier, error)
 	UpdateTier(ctx context.Context, t domain.Tier) error
@@ -84,6 +89,7 @@ func (a *API) Router() http.Handler {
 		r.Get("/halls/{id}", a.getHall)
 		r.Get("/sections/{id}", a.getSection)
 		r.Get("/tiers", a.listTiers)
+		r.Get("/membership-plans", a.listPlans)
 		r.Get("/sessions", a.listSessions)
 		r.Get("/promotions", a.activePromotions)
 
@@ -96,6 +102,8 @@ func (a *API) Router() http.Handler {
 			r.Get("/bookings", a.myBookings)
 			r.Post("/bookings", a.createBooking)
 			r.Post("/bookings/{id}/cancel", a.cancelBooking)
+			r.Get("/memberships", a.myMemberships)
+			r.Post("/memberships", a.buyMembership)
 			r.Get("/loyalty", a.loyalty)
 			r.Post("/loyalty/upgrade", a.upgradeCard)
 			r.Get("/notifications", a.notifications)
@@ -115,6 +123,9 @@ func (a *API) Router() http.Handler {
 			r.Post("/sections", a.createSection)
 			r.Put("/sections/{id}", a.updateSection)
 			r.Delete("/sections/{id}", a.deleteSection)
+			r.Post("/membership-plans", a.createPlan)
+			r.Put("/membership-plans/{id}", a.updatePlan)
+			r.Delete("/membership-plans/{id}", a.deletePlan)
 			r.Post("/tiers", a.createTier)
 			r.Put("/tiers/{id}", a.updateTier)
 			r.Delete("/tiers/{id}", a.deleteTier)

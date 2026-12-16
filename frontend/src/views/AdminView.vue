@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api, ApiError } from '../api/client'
-import type { Booking, Hall, Promotion, Section, Session, Stats, Tier, Trainer } from '../api/types'
+import type { Booking, Hall, MembershipPlan, Promotion, Section, Session, Stats, Tier, Trainer } from '../api/types'
 import CrudTable, { type Field } from '../components/CrudTable.vue'
 import { ages, dateTime, levels, money, statusClass, statuses } from '../format'
 
-type Tab = 'stats' | 'sections' | 'halls' | 'tiers' | 'trainers' | 'sessions' | 'promos' | 'bookings'
+type Tab = 'stats' | 'sections' | 'halls' | 'tiers' | 'plans' | 'trainers' | 'sessions' | 'promos' | 'bookings'
 const tab = ref<Tab>('stats')
 const tabs: [Tab, string][] = [
-  ['stats', 'Звіти'], ['sections', 'Секції'], ['halls', 'Зали'], ['tiers', 'Тарифи'], ['trainers', 'Тренери'],
+  ['stats', 'Звіти'], ['sections', 'Секції'], ['halls', 'Зали'], ['tiers', 'Тарифи'], ['plans', 'Абонементи'], ['trainers', 'Тренери'],
   ['sessions', 'Розклад'], ['promos', 'Акції'], ['bookings', 'Бронювання'],
 ]
 
@@ -18,15 +18,16 @@ const trainers = ref<Trainer[]>([])
 const sections = ref<Section[]>([])
 const sessions = ref<Session[]>([])
 const tiers = ref<Tier[]>([])
+const plans = ref<MembershipPlan[]>([])
 const promos = ref<Promotion[]>([])
 const bookings = ref<Booking[]>([])
 const error = ref('')
 
 async function load() {
-  ;[stats.value, halls.value, trainers.value, sections.value, sessions.value, promos.value, bookings.value, tiers.value] = await Promise.all([
+  ;[stats.value, halls.value, trainers.value, sections.value, sessions.value, promos.value, bookings.value, tiers.value, plans.value] = await Promise.all([
     api.get<Stats>('/admin/stats'), api.get<Hall[]>('/halls'), api.get<Trainer[]>('/trainers'),
     api.get<Section[]>('/sections'), api.get<Session[]>('/sessions'), api.get<Promotion[]>('/admin/promotions'),
-    api.get<Booking[]>('/admin/bookings'), api.get<Tier[]>('/tiers'),
+    api.get<Booking[]>('/admin/bookings'), api.get<Tier[]>('/tiers'), api.get<MembershipPlan[]>('/membership-plans'),
   ])
 }
 onMounted(load)
@@ -57,6 +58,17 @@ const tierFields = computed<Field[]>(() => [
   { key: 'price', label: 'Ціна, грн (за заняття або за годину)', type: 'number' },
   { key: 'position', label: 'Порядок (0 — базовий)', type: 'number' },
 ])
+const planFields = computed<Field[]>(() => [
+  { key: 'hallId', label: 'Зал — або залиште порожнім', type: 'select', optional: true, options: opts(halls.value, (h) => h.name) },
+  { key: 'sectionId', label: 'Секція — або залиште порожнім', type: 'select', optional: true, options: opts(sections.value, (x) => x.name) },
+  { key: 'name', label: 'Назва абонемента' },
+  { key: 'kind', label: 'Тип', type: 'select', options: [{ value: 'monthly', label: 'Місячний' }, { value: 'corporate', label: 'Корпоративний' }] },
+  { key: 'price', label: 'Ціна, грн', type: 'number' },
+  { key: 'days', label: 'Тривалість, днів', type: 'number' },
+  { key: 'discountPercent', label: 'Знижка на бронювання, %', type: 'number' },
+])
+const planOwner = (p: MembershipPlan) =>
+  p.hallId ? `зал «${halls.value.find((h) => h.id === p.hallId)?.name ?? p.hallId}»` : `секція «${sections.value.find((x) => x.id === p.sectionId)?.name ?? p.sectionId}»`
 const tierOwner = (t: Tier) =>
   t.hallId ? `зал «${halls.value.find((h) => h.id === t.hallId)?.name ?? t.hallId}»` : `секція «${sections.value.find((x) => x.id === t.sectionId)?.name ?? t.sectionId}»`
 
@@ -126,6 +138,7 @@ async function cancelBooking(b: Booking) {
     <CrudTable v-if="tab === 'halls'" title="зал" path="/admin/halls" :fields="hallFields" :rows="halls" :display="(h: Hall) => `${h.name} — ${h.address} (${h.capacity})${h.loyaltyEnabled ? '' : ' · без бонусів'}`" @changed="load" />
     <CrudTable v-if="tab === 'trainers'" title="тренер" path="/admin/trainers" :fields="trainerFields" :rows="trainers" :display="(t: Trainer) => t.name" @changed="load" />
     <CrudTable v-if="tab === 'sections'" title="секція" path="/admin/sections" :fields="sectionFields" :rows="sections" :display="(s: Section) => `${s.name} · ${s.sport} · від ${money(s.priceFrom)}${s.loyaltyEnabled ? '' : ' · без бонусів'}`" @changed="load" />
+    <CrudTable v-if="tab === 'plans'" title="абонемент" path="/admin/membership-plans" :fields="planFields" :rows="plans" :display="(p: MembershipPlan) => `${planOwner(p)} · ${p.name} · ${money(p.price)} · ${p.days} дн. · −${p.discountPercent}%`" @changed="load" />
     <CrudTable v-if="tab === 'tiers'" title="тариф" path="/admin/tiers" :fields="tierFields" :rows="tiers" :display="(t: Tier) => `${tierOwner(t)} · ${t.name} · ${money(t.price)} · ${t.perks}`" @changed="load" />
 
     <div v-if="tab === 'sessions'" class="grid gap-5 lg:grid-cols-3">

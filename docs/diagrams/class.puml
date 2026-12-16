@@ -29,6 +29,7 @@ package "pricing" {
     +Amount(): float
     +Notes(): string[]
   }
+  class MembershipDiscount
   class PromoDiscount
   class PremiumPool
 }
@@ -80,8 +81,10 @@ Cancelled ..|> State
 Completed ..|> State
 PerSession ..|> Strategy
 Hourly ..|> Strategy
+MembershipDiscount ..|> Price
 PromoDiscount ..|> Price
 PremiumPool ..|> Price
+MembershipDiscount o--> Price : inner
 PromoDiscount o--> Price : inner
 PremiumPool o--> Price : inner
 StandardCreator ..|> Creator

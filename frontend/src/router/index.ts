@@ -7,6 +7,7 @@ const router = createRouter({
     { path: '/', component: () => import('../views/LandingView.vue') },
     { path: '/catalog', component: () => import('../views/CatalogView.vue') },
     { path: '/book/:kind/:id', component: () => import('../views/BookView.vue'), props: true },
+    { path: '/membership/:id', component: () => import('../views/MembershipCheckoutView.vue'), props: true, meta: { auth: true } },
     { path: '/checkout', component: () => import('../views/CheckoutView.vue'), meta: { auth: true } },
     { path: '/login', component: () => import('../views/LoginView.vue') },
     { path: '/cabinet', component: () => import('../views/CabinetView.vue'), meta: { auth: true } },

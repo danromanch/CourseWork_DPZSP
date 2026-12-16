@@ -11,6 +11,8 @@ import (
 type AccountRepo interface {
 	SetTier(ctx context.Context, userID int64, tier domain.CardTier) error
 	Card(ctx context.Context, userID int64) (domain.LoyaltyCard, error)
+	PlanByID(ctx context.Context, id int64) (domain.MembershipPlan, error)
+	CreateMembership(ctx context.Context, userID int64, p domain.MembershipPlan) error
 }
 
 // Account sells loyalty card upgrades.
@@ -41,4 +43,18 @@ func (a *Account) UpgradeCard(ctx context.Context, userID int64, tier domain.Car
 		return domain.LoyaltyCard{}, err
 	}
 	return a.repo.Card(ctx, userID)
+}
+
+// BuyMembership charges the card and activates a plan of one hall or section.
+func (a *Account) BuyMembership(ctx context.Context, userID, planID int64, card payment.Card) error {
+	plan, err := a.repo.PlanByID(ctx, planID)
+	if err != nil {
+		return domain.ErrBadInput
+	}
+	if _, err := a.gateway.Charge(ctx, payment.Request{
+		UserID: userID, Amount: plan.Price, Description: "membership " + plan.Name, Card: card,
+	}); err != nil {
+		return err
+	}
+	return a.repo.CreateMembership(ctx, userID, plan)
 }

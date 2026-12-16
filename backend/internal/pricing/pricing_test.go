@@ -28,6 +28,9 @@ func TestCalculate(t *testing.T) {
 		{"premium pool vip pays", Input{Session: session(domain.KindSection, 1, true, true), Tier: vip, CardTier: domain.TierPremium}, 500},
 		{"premium not pool", Input{Session: session(domain.KindSection, 1, false, true), Tier: basic, CardTier: domain.TierPremium}, 200},
 		{"standard card pool", Input{Session: session(domain.KindSection, 1, true, true), Tier: basic, CardTier: domain.TierStandard}, 200},
+		{"membership 40%", Input{Session: session(domain.KindSection, 1, false, true), Tier: basic, MembershipPercent: 40}, 120},
+		{"membership 100% is free", Input{Session: session(domain.KindSection, 1, false, true), Tier: basic, MembershipPercent: 100}, 0},
+		{"membership then promo", Input{Session: session(domain.KindSection, 1, false, true), Tier: basic, MembershipPercent: 50, PromoPercent: 10}, 90},
 		{"loyalty off: no perk", Input{Session: session(domain.KindSection, 1, true, false), Tier: basic, CardTier: domain.TierPremium}, 200},
 	}
 	for _, c := range cases {

@@ -22,6 +22,65 @@ func tiers(perks [4]string) []tierDef {
 	}
 }
 
+type planDef struct {
+	name, kind string
+	price      float64
+	days, pct  int
+}
+
+// plans differ for every hall and section: price, duration and discount are set by the place itself.
+var plans = map[string][]planDef{
+	"Центральний спорткомплекс": {{"Місяць оренди", "monthly", 4500, 30, 30}, {"Корпоративний на квартал", "corporate", 11000, 90, 40}},
+	"Фітнес-студія «Пульс»":     {{"Місяць студії", "monthly", 2200, 30, 25}},
+	"Футбольна арена":           {{"Команда на місяць", "corporate", 3000, 30, 35}},
+	"Тенісний клуб «Сет»":       {{"Місячний корт", "monthly", 2800, 30, 20}, {"Квартальний корт", "monthly", 7000, 90, 30}},
+	"Плавання для початківців":  {{"Місячний", "monthly", 800, 30, 40}},
+	"Плавання: професіонали":    {{"Місячний", "monthly", 1000, 30, 35}, {"Корпоративний", "corporate", 2500, 30, 50}},
+	"Дитяче плавання":           {{"Місячний", "monthly", 700, 30, 30}},
+	"Ранкова йога":              {{"Місячний", "monthly", 600, 30, 40}},
+	"Вінʼяса-флоу":              {{"Місячний", "monthly", 750, 30, 35}},
+	"Фітнес-мікс":               {{"Місячний", "monthly", 650, 30, 30}, {"Корпоративний", "corporate", 2000, 30, 45}},
+	"Футбол для дітей":          {{"Місячний", "monthly", 500, 30, 30}},
+	"Міні-футбол":               {{"Корпоративний", "corporate", 1800, 30, 40}},
+	"Теніс для дорослих":        {{"Місячний", "monthly", 900, 30, 25}},
+}
+
+func addPlans(ctx context.Context, db *store.Store, hallID, sectionID *int64, name string) error {
+	for _, d := range plans[name] {
+		if _, err := db.CreatePlan(ctx, domain.MembershipPlan{
+			HallID: hallID, SectionID: sectionID, Name: d.name, Kind: d.kind, Price: d.price, Days: d.days, DiscountPercent: d.pct,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func backfillPlans(ctx context.Context, db *store.Store) error {
+	if existing, err := db.ListPlans(ctx, 0, 0); err != nil || len(existing) > 0 {
+		return err
+	}
+	halls, err := db.ListHalls(ctx)
+	if err != nil {
+		return err
+	}
+	for _, h := range halls {
+		if err := addPlans(ctx, db, &h.ID, nil, h.Name); err != nil {
+			return err
+		}
+	}
+	sections, err := db.ListSections(ctx, domain.SectionFilter{})
+	if err != nil {
+		return err
+	}
+	for _, s := range sections {
+		if err := addPlans(ctx, db, nil, &s.ID, s.Name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func round10(v float64) float64 { return math.Round(v/10) * 10 }
 
 func addTiers(ctx context.Context, db *store.Store, hallID, sectionID *int64, base float64, defs []tierDef) error {
@@ -38,8 +97,11 @@ func addTiers(ctx context.Context, db *store.Store, hallID, sectionID *int64, ba
 // seed fills an empty database with demo data.
 func seed(ctx context.Context, db *store.Store, auth *service.Auth) error {
 	n, err := db.CountUsers(ctx)
-	if err != nil || n > 0 {
+	if err != nil {
 		return err
+	}
+	if n > 0 { // database from an older version: only add the membership plans that did not exist yet
+		return backfillPlans(ctx, db)
 	}
 	if _, _, err := auth.Register(ctx, "client@sportbook.local", "client123", "Олена Коваль", "+380501112233"); err != nil {
 		return err
@@ -75,6 +137,9 @@ func seed(ctx context.Context, db *store.Store, auth *service.Auth) error {
 		}
 		halls[i] = h
 		if err := addTiers(ctx, db, &h.ID, nil, x.base, tiers(x.perks)); err != nil {
+			return err
+		}
+		if err := addPlans(ctx, db, &h.ID, nil, h.Name); err != nil {
 			return err
 		}
 	}
@@ -123,6 +188,9 @@ func seed(ctx context.Context, db *store.Store, auth *service.Auth) error {
 		}
 		sections[i] = sec
 		if err := addTiers(ctx, db, nil, &sec.ID, x.base, tiers(x.perks)); err != nil {
+			return err
+		}
+		if err := addPlans(ctx, db, nil, &sec.ID, sec.Name); err != nil {
 			return err
 		}
 	}

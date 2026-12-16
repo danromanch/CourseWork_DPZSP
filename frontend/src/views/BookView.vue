@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { api } from '../api/client'
-import type { Booking, Hall, Section, Session, Tier } from '../api/types'
+import type { Booking, Hall, MembershipPlan, Section, Session, Tier, UserMembership } from '../api/types'
 import MonthCalendar from '../components/MonthCalendar.vue'
 import { useAuth } from '../stores/auth'
 import { ages, dateKey, levels, longDate, money, sportNames, timeOnly } from '../format'
@@ -15,6 +15,9 @@ const isHall = computed(() => props.kind === 'hall')
 const section = ref<Section | null>(null)
 const hall = ref<Hall | null>(null)
 const tiers = ref<Tier[]>([])
+const plans = ref<MembershipPlan[]>([])
+const owned = ref<UserMembership[]>([])
+const activePlan = (id: number) => owned.value.find((m) => m.planId === id && new Date(m.validUntil) > new Date())
 const sessions = ref<Session[]>([])
 const pickedDate = ref('')
 const pickedSession = ref<number | null>(null)
@@ -41,9 +44,11 @@ onMounted(async () => {
   } else {
     ;[section.value, tiers.value] = await Promise.all([api.get<Section>(`/sections/${props.id}`), api.get<Tier[]>(`/tiers?sectionId=${props.id}`)])
   }
+  plans.value = await api.get<MembershipPlan[]>(`/membership-plans?${isHall.value ? 'hallId' : 'sectionId'}=${props.id}`)
   pickedTier.value = tiers.value[0]?.id ?? null
   if (auth.isAuthed) {
     const list = await api.get<Booking[]>('/bookings')
+    owned.value = await api.get<UserMembership[]>('/memberships')
     mine.value = new Set(list.filter((b) => b.status === 'pending' || b.status === 'confirmed').map((b) => b.sessionId))
   }
   await loadSessions()
@@ -119,6 +124,19 @@ function toCheckout() {
               <div class="font-semibold">{{ timeOnly(s.startsAt) }}–{{ timeOnly(s.endsAt) }}</div>
               <div class="text-xs opacity-80">{{ mine.has(s.id) ? '✓ вже заброньовано вами' : isHall ? (s.taken >= s.capacity ? 'зайнято' : 'вільно') : `вільно ${s.capacity - s.taken}/${s.capacity}` }}</div>
             </button>
+          </div>
+        </div>
+
+        <div v-if="plans.length" class="card">
+          <h2 class="mb-1 font-semibold">Абонементи цього {{ isHall ? 'залу' : 'заняття' }}</h2>
+          <p class="mb-3 text-sm text-slate-500">Знижка на всі бронювання тут протягом строку дії. Абонемент можна придбати до або після вибору часу.</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div v-for="pl in plans" :key="pl.id" class="rounded-xl border border-slate-200 p-4">
+              <div class="flex items-baseline justify-between"><span class="font-semibold">{{ pl.name }}</span><span class="font-bold">{{ money(pl.price) }}</span></div>
+              <p class="mt-1 text-sm text-slate-600">−{{ pl.discountPercent }}% на бронювання · {{ pl.days }} днів · {{ pl.kind === 'corporate' ? 'корпоративний' : 'місячний' }}</p>
+              <p v-if="activePlan(pl.id)" class="mt-2 text-sm font-medium text-emerald-700">✓ активний до {{ new Date(activePlan(pl.id)!.validUntil).toLocaleDateString('uk-UA') }}</p>
+              <RouterLink v-else :to="auth.isAuthed ? `/membership/${pl.id}` : { path: '/login', query: { next: `/membership/${pl.id}` } }" class="btn mt-3 inline-block">Придбати</RouterLink>
+            </div>
           </div>
         </div>
 

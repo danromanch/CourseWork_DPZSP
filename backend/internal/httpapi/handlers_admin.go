@@ -247,3 +247,45 @@ func (a *API) deleteTier(w http.ResponseWriter, r *http.Request) {
 	}
 	done(w, a.repo.DeleteTier(r.Context(), id))
 }
+
+func validPlan(p domain.MembershipPlan) bool {
+	owners := 0
+	if p.HallID != nil {
+		owners++
+	}
+	if p.SectionID != nil {
+		owners++
+	}
+	return owners == 1 && strings.TrimSpace(p.Name) != "" && (p.Kind == "monthly" || p.Kind == "corporate") &&
+		p.Price >= 0 && p.Days > 0 && p.DiscountPercent >= 1 && p.DiscountPercent <= 100
+}
+
+func (a *API) createPlan(w http.ResponseWriter, r *http.Request) {
+	var p domain.MembershipPlan
+	if err := decode(r, &p); err != nil || !validPlan(p) {
+		writeErr(w, domain.ErrBadInput)
+		return
+	}
+	v, err := a.repo.CreatePlan(r.Context(), p)
+	created(w, v, err)
+}
+
+func (a *API) updatePlan(w http.ResponseWriter, r *http.Request) {
+	id, err := idParam(r)
+	var p domain.MembershipPlan
+	if err != nil || decode(r, &p) != nil || !validPlan(p) {
+		writeErr(w, domain.ErrBadInput)
+		return
+	}
+	p.ID = id
+	done(w, a.repo.UpdatePlan(r.Context(), p))
+}
+
+func (a *API) deletePlan(w http.ResponseWriter, r *http.Request) {
+	id, err := idParam(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	done(w, a.repo.DeletePlan(r.Context(), id))
+}

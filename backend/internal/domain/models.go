@@ -101,6 +101,30 @@ type Tier struct {
 	Position  int     `db:"position" json:"position"`
 }
 
+// MembershipPlan is a membership sold by one hall or section; it discounts bookings there while it is valid.
+type MembershipPlan struct {
+	ID              int64   `db:"id" json:"id"`
+	HallID          *int64  `db:"hall_id" json:"hallId"`
+	SectionID       *int64  `db:"section_id" json:"sectionId"`
+	Name            string  `db:"name" json:"name"`
+	Kind            string  `db:"kind" json:"kind"` // monthly | corporate
+	Price           float64 `db:"price" json:"price"`
+	Days            int     `db:"days" json:"days"`
+	DiscountPercent int     `db:"discount_percent" json:"discountPercent"`
+}
+
+// UserMembership is a purchased plan with its validity period.
+type UserMembership struct {
+	ID              int64     `db:"id" json:"id"`
+	PlanID          int64     `db:"plan_id" json:"planId"`
+	PlanName        string    `db:"plan_name" json:"planName"`
+	Kind            string    `db:"kind" json:"kind"`
+	Place           string    `db:"place" json:"place"`
+	DiscountPercent int       `db:"discount_percent" json:"discountPercent"`
+	Price           float64   `db:"price" json:"price"`
+	ValidUntil      time.Time `db:"valid_until" json:"validUntil"`
+}
+
 type BookingStatus string
 
 const (

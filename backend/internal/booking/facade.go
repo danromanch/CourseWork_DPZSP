@@ -26,6 +26,7 @@ type Customer interface {
 	Card(ctx context.Context, userID int64) (domain.LoyaltyCard, error)
 	BestPromoPercent(ctx context.Context) (float64, error)
 	AddPoints(ctx context.Context, userID int64, points int) error
+	MembershipPercent(ctx context.Context, userID int64, sess domain.Session) (float64, error)
 }
 
 // Facade hides availability, pricing, payment and notification behind two calls (GoF Facade).
@@ -65,7 +66,11 @@ func (f *Facade) Quote(ctx context.Context, userID int64, sess domain.Session, t
 	if err != nil {
 		return nil, err
 	}
-	return pricing.Calculate(pricing.Input{Session: sess, Tier: tier, CardTier: card.Tier, PromoPercent: promo}), nil
+	member, err := f.customer.MembershipPercent(ctx, userID, sess)
+	if err != nil {
+		return nil, err
+	}
+	return pricing.Calculate(pricing.Input{Session: sess, Tier: tier, CardTier: card.Tier, PromoPercent: promo, MembershipPercent: member}), nil
 }
 
 // PointsToSpend is how many bonus points (1 point = 1 UAH) can pay for a booking of this price.

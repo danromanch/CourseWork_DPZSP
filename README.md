@@ -23,6 +23,7 @@ Demo halls, sections, trainers, tiers for every hall and section, a 30-day sched
 - Landing page and a separate catalog with three lists: sections (classes with a trainer), halls (hourly rental) and trainers; filters by sport, level and age group
 - «Бронювати» opens a calendar of available dates, then free hours, then the tiers of that hall or section (each one has its own set of up to 4)
 - Checkout with a mock card payment: only the card `4111 1111 1111 1111` is approved (any future expiry, any 3-digit CVC); other cards are declined with a reason
+- Memberships are different for every hall and section (own price, duration and discount); an active plan discounts bookings at that place
 - Personal cabinet: booking history, profile with photo, loyalty card (upgrade is paid with the same mock card form)
 - Loyalty: standard, premium and corporate cards, bonus points for every booking (1 point = 1 UAH, can be spent on the checkout page; points are refunded if the booking is cancelled); some halls and sections are marked «без бонусів» and do not take part
 - Notifications: booking confirmed, reminder 24 h before, bonus awarded, new section, new promotion
@@ -44,7 +45,7 @@ Vue SPA ──HTTP/JSON──> httpapi (controllers) ──> booking.Facade / se
 | GoF pattern | Where | Why |
 |---|---|---|
 | Strategy | `internal/pricing` | price of a tier: per class for a section, per hour for a hall rental |
-| Decorator | `internal/pricing` | promotion and premium-pool rules stack on a price |
+| Decorator | `internal/pricing` | membership, promotion and premium-pool rules stack on a price |
 | State | `internal/booking/state.go` | booking lifecycle and allowed transitions |
 | Observer | `internal/events` | booking does not know about bonuses and notifications |
 | Factory Method | `internal/loyalty/card.go` | creates cards with their own bonus rules |
@@ -57,11 +58,11 @@ UML sources (PlantUML) are in `docs/diagrams`.
 
 ## REST API
 
-Public: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/halls|halls/{id}|trainers|sports|sections|sections/{id}|tiers|sessions|promotions` (`sessions` takes `sectionId` or `hallId`, `kind`, `from`, `to`; `tiers` takes `hallId` or `sectionId`)
+Public: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/halls|halls/{id}|trainers|sports|sections|sections/{id}|tiers|membership-plans|sessions|promotions` (`sessions` takes `sectionId` or `hallId`, `kind`, `from`, `to`; `tiers` takes `hallId` or `sectionId`)
 
-Authorized: `GET|PUT /api/me`, `POST /api/me/photo`, `GET /api/sessions/{id}/quote?tierId=`, `GET /api/bookings`, `POST /api/bookings` (`{sessionId, tierId, usePoints, card}`), `POST /api/bookings/{id}/cancel`, `GET /api/loyalty`, `POST /api/loyalty/upgrade` (`{tier, card}`), `GET /api/notifications`, `POST /api/notifications/read`
+Authorized: `GET|PUT /api/me`, `POST /api/me/photo`, `GET /api/sessions/{id}/quote?tierId=`, `GET /api/bookings`, `POST /api/bookings` (`{sessionId, tierId, usePoints, card}`), `POST /api/bookings/{id}/cancel`, `GET /api/loyalty`, `GET|POST /api/memberships` (`{planId, card}`), `POST /api/loyalty/upgrade` (`{tier, card}`), `GET /api/notifications`, `POST /api/notifications/read`
 
-Admin (`/api/admin`): `stats`, `bookings`, CRUD for `halls`, `trainers`, `sections`, `tiers`, `promotions`, and `sessions` (create/delete).
+Admin (`/api/admin`): `stats`, `bookings`, CRUD for `halls`, `trainers`, `sections`, `tiers`, `membership-plans`, `promotions`, and `sessions` (create/delete).
 
 A declined payment returns HTTP 402 with the reason from the gateway.
 

@@ -14,7 +14,7 @@ participant Notify
 UI -> API : POST /api/bookings {sessionId, tierId, card}
 API -> F : Book(userID, sessionID, tierID, card)
 F -> Store : SessionByID
-F -> Store : TierByID, Card, BestPromoPercent
+F -> Store : TierByID, Card, MembershipPercent, BestPromoPercent
 F -> P : Calculate(input)
 P --> F : Price (Strategy + Decorator)
 F -> Store : CreatePending (lock session, check seats)

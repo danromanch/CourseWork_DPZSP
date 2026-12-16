@@ -51,6 +51,11 @@ func (a *API) getHall(w http.ResponseWriter, r *http.Request) {
 	respond(w, v, err)
 }
 
+func (a *API) listPlans(w http.ResponseWriter, r *http.Request) {
+	v, err := a.repo.ListPlans(r.Context(), queryInt(r, "hallId"), queryInt(r, "sectionId"))
+	respond(w, v, err)
+}
+
 func (a *API) listTiers(w http.ResponseWriter, r *http.Request) {
 	v, err := a.repo.ListTiers(r.Context(), queryInt(r, "hallId"), queryInt(r, "sectionId"))
 	respond(w, v, err)

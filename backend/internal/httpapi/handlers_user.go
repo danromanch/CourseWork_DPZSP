@@ -234,3 +234,24 @@ func respond(w http.ResponseWriter, v any, err error) {
 	}
 	writeJSON(w, http.StatusOK, v)
 }
+
+func (a *API) myMemberships(w http.ResponseWriter, r *http.Request) {
+	v, err := a.repo.UserMemberships(r.Context(), claimsFrom(r).UserID)
+	respond(w, v, err)
+}
+
+func (a *API) buyMembership(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		PlanID int64        `json:"planId"`
+		Card   payment.Card `json:"card"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	if err := a.account.BuyMembership(r.Context(), claimsFrom(r).UserID, in.PlanID, in.Card); err != nil {
+		writeErr(w, err)
+		return
+	}
+	a.myMemberships(w, r)
+}
