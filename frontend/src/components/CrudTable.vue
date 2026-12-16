@@ -2,7 +2,7 @@
 import { reactive, ref, watch } from 'vue'
 import { api, ApiError } from '../api/client'
 
-export interface Field { key: string; label: string; type?: 'text' | 'number' | 'select'; options?: { value: string | number; label: string }[]; optional?: boolean }
+export interface Field { key: string; label: string; type?: 'text' | 'number' | 'select' | 'bool'; options?: { value: string | number; label: string }[]; optional?: boolean }
 
 const props = defineProps<{ title: string; path: string; fields: Field[]; rows: T[]; display: (r: T) => string }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -15,6 +15,7 @@ function reset() {
   editing.value = null
   for (const f of props.fields) {
     if (f.type === 'number') form[f.key] = 0
+    else if (f.type === 'bool') form[f.key] = true
     else if (f.type === 'select') form[f.key] = f.optional ? null : (f.options?.[0]?.value ?? '')
     else form[f.key] = ''
   }
@@ -55,7 +56,8 @@ async function remove(r: T) {
       <h3 class="font-semibold">{{ editing ? 'Редагування' : 'Новий запис' }}: {{ title }}</h3>
       <div v-for="f in fields" :key="f.key">
         <label class="label">{{ f.label }}</label>
-        <select v-if="f.type === 'select'" v-model="form[f.key]" class="input">
+        <label v-if="f.type === 'bool'" class="flex items-center gap-2 text-sm"><input v-model="form[f.key]" type="checkbox" class="h-4 w-4" /> Так</label>
+        <select v-else-if="f.type === 'select'" v-model="form[f.key]" class="input">
           <option v-if="f.optional" :value="null">—</option>
           <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>

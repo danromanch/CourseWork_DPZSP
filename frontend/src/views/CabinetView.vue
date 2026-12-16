@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { api, ApiError } from '../api/client'
-import type { Booking, LoyaltyCard, Membership, Notification, User } from '../api/types'
+import type { Booking, LoyaltyCard, Notification, PayCard, User } from '../api/types'
+import CardForm from '../components/CardForm.vue'
 import { useAuth } from '../stores/auth'
-import { dateOnly, dateTime, money, statusClass, statuses, tiers } from '../format'
+import { dateTime, money, statusClass, statuses, tiers } from '../format'
 
 const auth = useAuth()
-const tab = ref<'bookings' | 'profile' | 'plans' | 'notifications'>('bookings')
+const tab = ref<'bookings' | 'profile' | 'loyalty' | 'notifications'>('bookings')
 const bookings = ref<Booking[]>([])
-const memberships = ref<Membership[]>([])
 const card = ref<LoyaltyCard | null>(null)
 const notes = ref<Notification[]>([])
 const profile = reactive({ name: '', phone: '', preferences: '' })
@@ -26,9 +26,8 @@ async function run(fn: () => Promise<unknown>, ok = '') {
 }
 
 async function load() {
-  ;[bookings.value, memberships.value, card.value, notes.value] = await Promise.all([
-    api.get<Booking[]>('/bookings'), api.get<Membership[]>('/memberships'),
-    api.get<LoyaltyCard>('/loyalty'), api.get<Notification[]>('/notifications'),
+  ;[bookings.value, card.value, notes.value] = await Promise.all([
+    api.get<Booking[]>('/bookings'), api.get<LoyaltyCard>('/loyalty'), api.get<Notification[]>('/notifications'),
   ])
 }
 
@@ -42,8 +41,14 @@ onMounted(async () => {
 
 const cancel = (b: Booking) => run(async () => { await api.post(`/bookings/${b.id}/cancel`); await load() }, 'Бронювання скасовано')
 const save = () => run(async () => { auth.user = await api.put<User>('/me', profile) }, 'Профіль збережено')
-const buy = (type: string) => run(async () => { await api.post('/memberships', { type }); await load() }, 'Абонемент оформлено')
-const upgrade = (tier: string) => run(async () => { await api.post('/loyalty/upgrade', { tier }); await load() }, 'Картку оновлено')
+const upgradeTier = ref<'premium' | 'corporate' | null>(null)
+const payCard = reactive<PayCard>({ number: '', expiry: '', cvc: '', holder: '' })
+const upgradePrice = { premium: 500, corporate: 1500 }
+const confirmUpgrade = () => run(async () => {
+  await api.post('/loyalty/upgrade', { tier: upgradeTier.value, card: { ...payCard } })
+  upgradeTier.value = null
+  await load()
+}, 'Картку лояльності оновлено')
 
 async function readAll() {
   await api.post('/notifications/read')
@@ -76,7 +81,7 @@ const unread = () => notes.value.filter((n) => !n.read).length
     </div>
 
     <div class="flex gap-2 border-b border-slate-200">
-      <button v-for="[k, l] in [['bookings', 'Бронювання'], ['profile', 'Профіль'], ['plans', 'Абонементи і картка'], ['notifications', 'Сповіщення']] as const"
+      <button v-for="[k, l] in [['bookings', 'Бронювання'], ['profile', 'Профіль'], ['loyalty', 'Картка лояльності'], ['notifications', 'Сповіщення']] as const"
         :key="k" class="-mb-px border-b-2 px-3 py-2 text-sm" :class="tab === k ? 'border-emerald-600 font-semibold text-emerald-700' : 'border-transparent text-slate-600'"
         @click="tab = k">
         {{ l }}<span v-if="k === 'notifications' && unread()" class="badge ml-1 bg-red-100 text-red-700">{{ unread() }}</span>
@@ -90,7 +95,7 @@ const unread = () => notes.value.filter((n) => !n.read).length
       <ul class="divide-y divide-slate-100">
         <li v-for="b in bookings" :key="b.id" class="flex flex-wrap items-center justify-between gap-3 py-3">
           <div>
-            <div class="font-medium">{{ b.sessionTitle }}</div>
+            <div class="font-medium">{{ b.sessionTitle }} <span class="text-sm font-normal text-slate-500">· «{{ b.tierName }}»</span></div>
             <div class="text-sm text-slate-500">{{ dateTime(b.startsAt) }} · {{ b.hallName }} · {{ money(b.price) }}<span v-if="b.pointsEarned"> · +{{ b.pointsEarned }} балів</span></div>
           </div>
           <div class="flex items-center gap-2">
@@ -109,26 +114,30 @@ const unread = () => notes.value.filter((n) => !n.read).length
       <button class="btn">Зберегти</button>
     </form>
 
-    <div v-if="tab === 'plans'" class="grid gap-4 md:grid-cols-2">
+    <div v-if="tab === 'loyalty'" class="grid gap-4 md:grid-cols-2">
       <div class="card space-y-3">
-        <h2 class="text-lg font-semibold">Абонементи</h2>
-        <p class="text-sm text-slate-600">Разове відвідування оплачується при бронюванні. Місячний — безлімітні заняття, корпоративний — знижка 30%.</p>
-        <div class="flex gap-2">
-          <button class="btn" @click="buy('monthly')">Місячний — 800 грн</button>
-          <button class="btn-ghost" @click="buy('corporate')">Корпоративний — 3000 грн</button>
-        </div>
-        <ul class="text-sm text-slate-600">
-          <li v-for="m in memberships" :key="m.id">{{ m.type === 'monthly' ? 'Місячний' : 'Корпоративний' }} до {{ dateOnly(m.validUntil) }}</li>
+        <h2 class="text-lg font-semibold">Ваша картка</h2>
+        <p v-if="card" class="text-sm">Рівень: <b>{{ tiers[card.tier] }}</b> · {{ card.points }} балів</p>
+        <ul class="space-y-1 text-sm text-slate-600">
+          <li>Стандартна: 5% балів від суми бронювання</li>
+          <li>Преміум: 10% балів і безкоштовний базовий тариф басейну</li>
+          <li>Корпоративна: 7% балів</li>
         </ul>
+        <p class="text-xs text-slate-500">Програма діє не в усіх залах і секціях; такі заклади позначені в каталозі «без бонусів».</p>
       </div>
       <div class="card space-y-3">
-        <h2 class="text-lg font-semibold">Картка лояльності</h2>
-        <p class="text-sm text-slate-600">Стандартна: 5% балів. Преміум: 10% балів і безкоштовний басейн. Корпоративна: 7%.</p>
+        <h2 class="text-lg font-semibold">Змінити рівень картки</h2>
         <div class="flex gap-2">
-          <button class="btn" :disabled="card?.tier === 'premium'" @click="upgrade('premium')">Преміум — 500 грн</button>
-          <button class="btn-ghost" :disabled="card?.tier === 'corporate'" @click="upgrade('corporate')">Корпоративна — 1500 грн</button>
+          <button class="btn" :disabled="card?.tier === 'premium'" @click="upgradeTier = 'premium'">Преміум — {{ upgradePrice.premium }} грн</button>
+          <button class="btn-ghost" :disabled="card?.tier === 'corporate'" @click="upgradeTier = 'corporate'">Корпоративна — {{ upgradePrice.corporate }} грн</button>
         </div>
-        <p v-if="card" class="text-sm">Поточна: <b>{{ tiers[card.tier] }}</b>, {{ card.points }} балів</p>
+        <div v-if="upgradeTier" class="space-y-3 border-t border-slate-100 pt-3">
+          <CardForm v-model="payCard" />
+          <div class="flex gap-2">
+            <button class="btn" @click="confirmUpgrade">Сплатити {{ upgradePrice[upgradeTier] }} грн</button>
+            <button class="btn-ghost" @click="upgradeTier = null">Скасувати</button>
+          </div>
+        </div>
       </div>
     </div>
 

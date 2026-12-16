@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api, ApiError } from '../api/client'
-import type { Booking, Hall, Promotion, Section, Session, Stats, Trainer } from '../api/types'
+import type { Booking, Hall, Promotion, Section, Session, Stats, Tier, Trainer } from '../api/types'
 import CrudTable, { type Field } from '../components/CrudTable.vue'
 import { ages, dateTime, levels, money, statusClass, statuses } from '../format'
 
-type Tab = 'stats' | 'sections' | 'halls' | 'trainers' | 'sessions' | 'promos' | 'bookings'
+type Tab = 'stats' | 'sections' | 'halls' | 'tiers' | 'trainers' | 'sessions' | 'promos' | 'bookings'
 const tab = ref<Tab>('stats')
 const tabs: [Tab, string][] = [
-  ['stats', 'Звіти'], ['sections', 'Секції'], ['halls', 'Зали'], ['trainers', 'Тренери'],
+  ['stats', 'Звіти'], ['sections', 'Секції'], ['halls', 'Зали'], ['tiers', 'Тарифи'], ['trainers', 'Тренери'],
   ['sessions', 'Розклад'], ['promos', 'Акції'], ['bookings', 'Бронювання'],
 ]
 
@@ -17,15 +17,16 @@ const halls = ref<Hall[]>([])
 const trainers = ref<Trainer[]>([])
 const sections = ref<Section[]>([])
 const sessions = ref<Session[]>([])
+const tiers = ref<Tier[]>([])
 const promos = ref<Promotion[]>([])
 const bookings = ref<Booking[]>([])
 const error = ref('')
 
 async function load() {
-  ;[stats.value, halls.value, trainers.value, sections.value, sessions.value, promos.value, bookings.value] = await Promise.all([
+  ;[stats.value, halls.value, trainers.value, sections.value, sessions.value, promos.value, bookings.value, tiers.value] = await Promise.all([
     api.get<Stats>('/admin/stats'), api.get<Hall[]>('/halls'), api.get<Trainer[]>('/trainers'),
     api.get<Section[]>('/sections'), api.get<Session[]>('/sessions'), api.get<Promotion[]>('/admin/promotions'),
-    api.get<Booking[]>('/admin/bookings'),
+    api.get<Booking[]>('/admin/bookings'), api.get<Tier[]>('/tiers'),
   ])
 }
 onMounted(load)
@@ -37,6 +38,7 @@ const kv = (o: Record<string, string>) => Object.entries(o).map(([value, label])
 const hallFields: Field[] = [
   { key: 'name', label: 'Назва' }, { key: 'address', label: 'Адреса' },
   { key: 'description', label: 'Опис', optional: true }, { key: 'capacity', label: 'Місткість', type: 'number' },
+  { key: 'loyaltyEnabled', label: 'Діє програма лояльності', type: 'bool' },
 ]
 const trainerFields: Field[] = [{ key: 'name', label: 'Імʼя' }, { key: 'bio', label: 'Про тренера', optional: true }]
 const sectionFields = computed<Field[]>(() => [
@@ -46,15 +48,24 @@ const sectionFields = computed<Field[]>(() => [
   { key: 'description', label: 'Опис', optional: true },
   { key: 'hallId', label: 'Зал', type: 'select', options: opts(halls.value, (h) => h.name) },
   { key: 'trainerId', label: 'Тренер', type: 'select', optional: true, options: opts(trainers.value, (t) => t.name) },
-  { key: 'price', label: 'Ціна, грн', type: 'number' },
+  { key: 'loyaltyEnabled', label: 'Діє програма лояльності', type: 'bool' },
 ])
+const tierFields = computed<Field[]>(() => [
+  { key: 'hallId', label: 'Зал (для оренди) — або залиште порожнім', type: 'select', optional: true, options: opts(halls.value, (h) => h.name) },
+  { key: 'sectionId', label: 'Секція — або залиште порожнім', type: 'select', optional: true, options: opts(sections.value, (x) => x.name) },
+  { key: 'name', label: 'Назва тарифу' }, { key: 'perks', label: 'Що входить', optional: true },
+  { key: 'price', label: 'Ціна, грн (за заняття або за годину)', type: 'number' },
+  { key: 'position', label: 'Порядок (0 — базовий)', type: 'number' },
+])
+const tierOwner = (t: Tier) =>
+  t.hallId ? `зал «${halls.value.find((h) => h.id === t.hallId)?.name ?? t.hallId}»` : `секція «${sections.value.find((x) => x.id === t.sectionId)?.name ?? t.sectionId}»`
 
-const sess = reactive({ kind: 'section', sectionId: 0, hallId: 0, startsAt: '', endsAt: '', capacity: 10, price: 200, title: '' })
+const sess = reactive({ kind: 'section', sectionId: 0, hallId: 0, startsAt: '', endsAt: '', capacity: 10, title: '' })
 async function addSession() {
   error.value = ''
   try {
     await api.post('/admin/sessions', {
-      kind: sess.kind, title: sess.title, capacity: sess.capacity, price: sess.price,
+      kind: sess.kind, title: sess.title, capacity: sess.capacity,
       sectionId: sess.kind === 'section' ? sess.sectionId : null, hallId: sess.kind === 'hall' ? sess.hallId : 0,
       startsAt: new Date(sess.startsAt).toISOString(), endsAt: new Date(sess.endsAt).toISOString(),
     })
@@ -112,9 +123,10 @@ async function cancelBooking(b: Booking) {
       </div>
     </div>
 
-    <CrudTable v-if="tab === 'halls'" title="зал" path="/admin/halls" :fields="hallFields" :rows="halls" :display="(h: Hall) => `${h.name} — ${h.address} (${h.capacity})`" @changed="load" />
+    <CrudTable v-if="tab === 'halls'" title="зал" path="/admin/halls" :fields="hallFields" :rows="halls" :display="(h: Hall) => `${h.name} — ${h.address} (${h.capacity})${h.loyaltyEnabled ? '' : ' · без бонусів'}`" @changed="load" />
     <CrudTable v-if="tab === 'trainers'" title="тренер" path="/admin/trainers" :fields="trainerFields" :rows="trainers" :display="(t: Trainer) => t.name" @changed="load" />
-    <CrudTable v-if="tab === 'sections'" title="секція" path="/admin/sections" :fields="sectionFields" :rows="sections" :display="(s: Section) => `${s.name} · ${s.sport} · ${money(s.price)}`" @changed="load" />
+    <CrudTable v-if="tab === 'sections'" title="секція" path="/admin/sections" :fields="sectionFields" :rows="sections" :display="(s: Section) => `${s.name} · ${s.sport} · від ${money(s.priceFrom)}${s.loyaltyEnabled ? '' : ' · без бонусів'}`" @changed="load" />
+    <CrudTable v-if="tab === 'tiers'" title="тариф" path="/admin/tiers" :fields="tierFields" :rows="tiers" :display="(t: Tier) => `${tierOwner(t)} · ${t.name} · ${money(t.price)} · ${t.perks}`" @changed="load" />
 
     <div v-if="tab === 'sessions'" class="grid gap-5 lg:grid-cols-3">
       <form class="card space-y-3" @submit.prevent="addSession">
@@ -127,10 +139,7 @@ async function cancelBooking(b: Booking) {
           <select v-model.number="sess.hallId" class="input" required><option :value="0" disabled>Оберіть</option><option v-for="h in halls" :key="h.id" :value="h.id">{{ h.name }}</option></select></div>
         <div><label class="label">Початок</label><input v-model="sess.startsAt" type="datetime-local" class="input" required /></div>
         <div><label class="label">Кінець</label><input v-model="sess.endsAt" type="datetime-local" class="input" required /></div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="label">Місць</label><input v-model.number="sess.capacity" type="number" min="1" class="input" /></div>
-          <div><label class="label">Ціна</label><input v-model.number="sess.price" type="number" min="0" class="input" /></div>
-        </div>
+        <div><label class="label">Місць</label><input v-model.number="sess.capacity" type="number" min="1" class="input" /></div>
         <button class="btn">Додати</button>
       </form>
       <div class="card lg:col-span-2">
