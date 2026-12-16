@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"sportbook/internal/domain"
+	"sportbook/internal/payment"
 )
 
 type errBody struct {
@@ -45,6 +46,9 @@ func writeErr(w http.ResponseWriter, err error) {
 		status, msg = http.StatusUnauthorized, "невірний email або пароль"
 	case errors.Is(err, domain.ErrPayment):
 		status, msg = http.StatusPaymentRequired, "оплата не пройшла"
+		if reason, ok := payment.Reason(err); ok {
+			msg = reason
+		}
 	default:
 		slog.Error("request failed", "err", err)
 	}

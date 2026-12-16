@@ -80,7 +80,7 @@ func (a *API) deleteTrainer(w http.ResponseWriter, r *http.Request) {
 }
 
 func validSection(s domain.Section) bool {
-	return strings.TrimSpace(s.Name) != "" && strings.TrimSpace(s.Sport) != "" && s.HallID > 0 && s.Price >= 0
+	return strings.TrimSpace(s.Name) != "" && strings.TrimSpace(s.Sport) != "" && s.HallID > 0
 }
 
 func (a *API) createSection(w http.ResponseWriter, r *http.Request) {
@@ -205,4 +205,45 @@ func done(w http.ResponseWriter, err error) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func validTier(t domain.Tier) bool {
+	owners := 0
+	if t.HallID != nil {
+		owners++
+	}
+	if t.SectionID != nil {
+		owners++
+	}
+	return owners == 1 && strings.TrimSpace(t.Name) != "" && t.Price >= 0
+}
+
+func (a *API) createTier(w http.ResponseWriter, r *http.Request) {
+	var t domain.Tier
+	if err := decode(r, &t); err != nil || !validTier(t) {
+		writeErr(w, domain.ErrBadInput)
+		return
+	}
+	v, err := a.repo.CreateTier(r.Context(), t)
+	created(w, v, err)
+}
+
+func (a *API) updateTier(w http.ResponseWriter, r *http.Request) {
+	id, err := idParam(r)
+	var t domain.Tier
+	if err != nil || decode(r, &t) != nil || !validTier(t) {
+		writeErr(w, domain.ErrBadInput)
+		return
+	}
+	t.ID = id
+	done(w, a.repo.UpdateTier(r.Context(), t))
+}
+
+func (a *API) deleteTier(w http.ResponseWriter, r *http.Request) {
+	id, err := idParam(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	done(w, a.repo.DeleteTier(r.Context(), id))
 }

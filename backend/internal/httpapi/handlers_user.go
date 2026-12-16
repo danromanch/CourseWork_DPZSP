@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"sportbook/internal/domain"
+	"sportbook/internal/payment"
 )
 
 type authReq struct {
@@ -126,13 +127,15 @@ func (a *API) myBookings(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) createBooking(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		SessionID int64 `json:"sessionId"`
+		SessionID int64        `json:"sessionId"`
+		TierID    int64        `json:"tierId"`
+		Card      payment.Card `json:"card"`
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, err)
 		return
 	}
-	b, err := a.booking.Book(r.Context(), claimsFrom(r).UserID, in.SessionID)
+	b, err := a.booking.Book(r.Context(), claimsFrom(r).UserID, in.SessionID, in.TierID, in.Card)
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -154,44 +157,29 @@ func (a *API) cancelBooking(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "cancelled"})
 }
 
+// quote prices a tier of a session for the current user and returns what the checkout screen needs.
 func (a *API) quote(w http.ResponseWriter, r *http.Request) {
 	id, err := idParam(r)
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
-	s, err := a.repo.SessionByID(r.Context(), id)
+	sess, err := a.repo.SessionByID(r.Context(), id)
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
-	p, err := a.booking.Quote(r.Context(), claimsFrom(r).UserID, s)
+	tier, err := a.booking.Tier(r.Context(), sess, queryInt(r, "tierId"))
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"price": p.Amount(), "notes": p.Notes(), "basePrice": s.Price})
-}
-
-func (a *API) myMemberships(w http.ResponseWriter, r *http.Request) {
-	v, err := a.repo.UserMemberships(r.Context(), claimsFrom(r).UserID)
-	respond(w, v, err)
-}
-
-func (a *API) buyMembership(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Type domain.MembershipType `json:"type"`
-	}
-	if err := decode(r, &in); err != nil {
-		writeErr(w, err)
-		return
-	}
-	m, err := a.account.BuyMembership(r.Context(), claimsFrom(r).UserID, in.Type)
+	p, err := a.booking.Quote(r.Context(), claimsFrom(r).UserID, sess, tier)
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, m)
+	writeJSON(w, http.StatusOK, map[string]any{"price": p.Amount(), "notes": p.Notes(), "session": sess, "tier": tier})
 }
 
 func (a *API) loyalty(w http.ResponseWriter, r *http.Request) {
@@ -202,12 +190,13 @@ func (a *API) loyalty(w http.ResponseWriter, r *http.Request) {
 func (a *API) upgradeCard(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Tier domain.CardTier `json:"tier"`
+		Card payment.Card    `json:"card"`
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, err)
 		return
 	}
-	v, err := a.account.UpgradeCard(r.Context(), claimsFrom(r).UserID, in.Tier)
+	v, err := a.account.UpgradeCard(r.Context(), claimsFrom(r).UserID, in.Tier, in.Card)
 	respond(w, v, err)
 }
 

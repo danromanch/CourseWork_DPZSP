@@ -3,7 +3,6 @@ package httpapi
 import (
 	"context"
 	"net/http"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -12,6 +11,7 @@ import (
 	"sportbook/internal/domain"
 	"sportbook/internal/events"
 	"sportbook/internal/service"
+	"sportbook/internal/store"
 )
 
 // Repo is everything the handlers read or write directly (the store satisfies it).
@@ -21,6 +21,7 @@ type Repo interface {
 	SetPhoto(ctx context.Context, id int64, url string) error
 
 	ListHalls(ctx context.Context) ([]domain.Hall, error)
+	HallByID(ctx context.Context, id int64) (domain.Hall, error)
 	CreateHall(ctx context.Context, h domain.Hall) (domain.Hall, error)
 	UpdateHall(ctx context.Context, h domain.Hall) error
 	DeleteHall(ctx context.Context, id int64) error
@@ -34,14 +35,17 @@ type Repo interface {
 	UpdateSection(ctx context.Context, s domain.Section) error
 	DeleteSection(ctx context.Context, id int64) error
 	Sports(ctx context.Context) ([]string, error)
-	ListSessions(ctx context.Context, sectionID, hallID int64, from time.Time) ([]domain.Session, error)
+	ListSessions(ctx context.Context, q store.SessionQuery) ([]domain.Session, error)
+	ListTiers(ctx context.Context, hallID, sectionID int64) ([]domain.Tier, error)
+	CreateTier(ctx context.Context, t domain.Tier) (domain.Tier, error)
+	UpdateTier(ctx context.Context, t domain.Tier) error
+	DeleteTier(ctx context.Context, id int64) error
 	SessionByID(ctx context.Context, id int64) (domain.Session, error)
 	CreateSession(ctx context.Context, s domain.Session) (domain.Session, error)
 	DeleteSession(ctx context.Context, id int64) error
 
 	UserBookings(ctx context.Context, userID int64) ([]domain.Booking, error)
 	AllBookings(ctx context.Context) ([]domain.Booking, error)
-	UserMemberships(ctx context.Context, userID int64) ([]domain.Membership, error)
 	Card(ctx context.Context, userID int64) (domain.LoyaltyCard, error)
 	ListPromotions(ctx context.Context) ([]domain.Promotion, error)
 	CreatePromotion(ctx context.Context, p domain.Promotion) (domain.Promotion, error)
@@ -77,7 +81,9 @@ func (a *API) Router() http.Handler {
 		r.Get("/trainers", a.listTrainers)
 		r.Get("/sports", a.listSports)
 		r.Get("/sections", a.listSections)
+		r.Get("/halls/{id}", a.getHall)
 		r.Get("/sections/{id}", a.getSection)
+		r.Get("/tiers", a.listTiers)
 		r.Get("/sessions", a.listSessions)
 		r.Get("/promotions", a.activePromotions)
 
@@ -90,8 +96,6 @@ func (a *API) Router() http.Handler {
 			r.Get("/bookings", a.myBookings)
 			r.Post("/bookings", a.createBooking)
 			r.Post("/bookings/{id}/cancel", a.cancelBooking)
-			r.Get("/memberships", a.myMemberships)
-			r.Post("/memberships", a.buyMembership)
 			r.Get("/loyalty", a.loyalty)
 			r.Post("/loyalty/upgrade", a.upgradeCard)
 			r.Get("/notifications", a.notifications)
@@ -111,6 +115,9 @@ func (a *API) Router() http.Handler {
 			r.Post("/sections", a.createSection)
 			r.Put("/sections/{id}", a.updateSection)
 			r.Delete("/sections/{id}", a.deleteSection)
+			r.Post("/tiers", a.createTier)
+			r.Put("/tiers/{id}", a.updateTier)
+			r.Delete("/tiers/{id}", a.deleteTier)
 			r.Post("/sessions", a.createSession)
 			r.Delete("/sessions/{id}", a.deleteSession)
 			r.Get("/promotions", a.allPromotions)

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"sportbook/internal/domain"
+	"sportbook/internal/store"
 )
 
 func (a *API) listHalls(w http.ResponseWriter, r *http.Request) {
@@ -40,8 +41,34 @@ func (a *API) getSection(w http.ResponseWriter, r *http.Request) {
 	respond(w, v, err)
 }
 
+func (a *API) getHall(w http.ResponseWriter, r *http.Request) {
+	id, err := idParam(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	v, err := a.repo.HallByID(r.Context(), id)
+	respond(w, v, err)
+}
+
+func (a *API) listTiers(w http.ResponseWriter, r *http.Request) {
+	v, err := a.repo.ListTiers(r.Context(), queryInt(r, "hallId"), queryInt(r, "sectionId"))
+	respond(w, v, err)
+}
+
+// listSessions returns the slots of one section or hall in [from, to) for the booking calendar.
 func (a *API) listSessions(w http.ResponseWriter, r *http.Request) {
-	v, err := a.repo.ListSessions(r.Context(), queryInt(r, "sectionId"), queryInt(r, "hallId"), time.Now())
+	q := store.SessionQuery{
+		SectionID: queryInt(r, "sectionId"), HallID: queryInt(r, "hallId"),
+		Kind: domain.SessionKind(r.URL.Query().Get("kind")), From: time.Now(), To: time.Now().AddDate(0, 3, 0),
+	}
+	if t, err := time.Parse("2006-01-02", r.URL.Query().Get("from")); err == nil && t.After(q.From.AddDate(0, 0, -1)) {
+		q.From = t
+	}
+	if t, err := time.Parse("2006-01-02", r.URL.Query().Get("to")); err == nil {
+		q.To = t
+	}
+	v, err := a.repo.ListSessions(r.Context(), q)
 	respond(w, v, err)
 }
 
