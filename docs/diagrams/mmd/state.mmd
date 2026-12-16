@@ -1,0 +1,9 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Pending : місце зарезервовано
+  Pending --> Confirmed : оплата пройшла
+  Pending --> Cancelled : оплата не пройшла
+  Confirmed --> Cancelled : клієнт або адмін скасував
+  Confirmed --> Completed : заняття завершилось
+  Cancelled --> [*]
+  Completed --> [*]

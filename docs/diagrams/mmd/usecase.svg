@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="o" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#334155" stroke-width="1.6"/></marker></defs>
+<rect width="1600" height="960" fill="#fff"/>
+<rect x="210" y="20" width="1120" height="920" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+<text x="770" y="52" text-anchor="middle" font-size="19" font-weight="bold" fill="#334155">Система SportBook</text>
+<line x1="90" y1="520" x2="250" y2="520" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="115" x2="250" y2="850" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="115" x2="295" y2="115" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="620" x2="295" y2="620" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="495" x2="295" y2="495" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="210" x2="295" y2="210" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="305" x2="295" y2="305" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="735" x2="295" y2="735" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="850" x2="295" y2="850" stroke="#334155" stroke-width="1.6"/>
+<line x1="250" y1="400" x2="295" y2="400" stroke="#334155" stroke-width="1.6"/>
+<line x1="1480" y1="330" x2="1300" y2="330" stroke="#334155" stroke-width="1.6"/>
+<line x1="1300" y1="135" x2="1300" y2="425" stroke="#334155" stroke-width="1.6"/>
+<line x1="1300" y1="135" x2="1245" y2="135" stroke="#334155" stroke-width="1.6"/>
+<line x1="1300" y1="235" x2="1245" y2="235" stroke="#334155" stroke-width="1.6"/>
+<line x1="1300" y1="335" x2="1245" y2="335" stroke="#334155" stroke-width="1.6"/>
+<line x1="1300" y1="425" x2="1245" y2="425" stroke="#334155" stroke-width="1.6"/>
+<line x1="655.0" y1="115.0" x2="565.0" y2="115.0" stroke="#334155" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#o)"/><rect x="572.0" y="104.0" width="76" height="20" fill="#f8fafc"/><text x="610.0" y="119.0" text-anchor="middle" font-size="13" font-style="italic" fill="#334155">«extend»</text>
+<line x1="701.7697630936668" y1="540.7338190976806" x2="518.2302369063332" y2="594.2661809023194" stroke="#334155" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#o)"/><rect x="572.0" y="556.5" width="76" height="20" fill="#f8fafc"/><text x="610.0" y="571.5" text-anchor="middle" font-size="13" font-style="italic" fill="#334155">«extend»</text>
+<line x1="492.1028270255919" y1="650.1888742485517" x2="727.897172974408" y2="764.8111257514483" stroke="#334155" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#o)"/><rect x="572.0" y="696.5" width="76" height="20" fill="#f8fafc"/><text x="610.0" y="711.5" text-anchor="middle" font-size="13" font-style="italic" fill="#334155">«include»</text>
+<line x1="542.5808477730828" y1="753.7634746288471" x2="677.4191522269172" y2="776.2365253711529" stroke="#334155" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#o)"/><rect x="572.0" y="754.0" width="76" height="20" fill="#f8fafc"/><text x="610.0" y="769.0" text-anchor="middle" font-size="13" font-style="italic" fill="#334155">«include»</text>
+<line x1="545.4231986912291" y1="832.365900199951" x2="674.5768013087709" y2="812.634099800049" stroke="#334155" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#o)"/><rect x="572.0" y="811.5" width="76" height="20" fill="#f8fafc"/><text x="610.0" y="826.5" text-anchor="middle" font-size="13" font-style="italic" fill="#334155">«include»</text>
+<line x1="925.0" y1="795.0" x2="1480" y2="795" stroke="#334155" stroke-width="1.6"/>
+<ellipse cx="430" cy="115" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="430" y="111" text-anchor="middle" font-size="15" fill="#064e3b">Переглянути лендінг</text>
+<text x="430" y="129" text-anchor="middle" font-size="15" fill="#064e3b">і каталог</text>
+<ellipse cx="430" cy="210" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="430" y="206" text-anchor="middle" font-size="15" fill="#064e3b">Переглянути історію</text>
+<text x="430" y="224" text-anchor="middle" font-size="15" fill="#064e3b">бронювань</text>
+<ellipse cx="430" cy="305" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="430" y="310" text-anchor="middle" font-size="15" fill="#064e3b">Редагувати профіль</text>
+<ellipse cx="430" cy="400" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="430" y="405" text-anchor="middle" font-size="15" fill="#064e3b">Переглянути сповіщення</text>
+<ellipse cx="430" cy="495" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="430" y="500" text-anchor="middle" font-size="15" fill="#064e3b">Скасувати бронювання</text>
+<ellipse cx="430" cy="620" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="430" y="616" text-anchor="middle" font-size="15" fill="#064e3b">Забронювати:</text>
+<text x="430" y="634" text-anchor="middle" font-size="15" fill="#064e3b">дата, година, тариф</text>
+<ellipse cx="430" cy="735" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="430" y="731" text-anchor="middle" font-size="15" fill="#064e3b">Придбати абонемент</text>
+<text x="430" y="749" text-anchor="middle" font-size="15" fill="#064e3b">залу чи секції</text>
+<ellipse cx="430" cy="850" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="430" y="846" text-anchor="middle" font-size="15" fill="#064e3b">Оновити картку</text>
+<text x="430" y="864" text-anchor="middle" font-size="15" fill="#064e3b">лояльності</text>
+<ellipse cx="790" cy="115" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="790" y="111" text-anchor="middle" font-size="15" fill="#064e3b">Фільтрувати за спортом,</text>
+<text x="790" y="129" text-anchor="middle" font-size="15" fill="#064e3b">рівнем, віком</text>
+<ellipse cx="790" cy="515" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="790" y="520" text-anchor="middle" font-size="15" fill="#064e3b">Отримати бонусні бали</text>
+<ellipse cx="790" cy="795" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="790" y="800" text-anchor="middle" font-size="15" fill="#064e3b">Оплатити карткою</text>
+<ellipse cx="1110" cy="135" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="1110" y="131" text-anchor="middle" font-size="15" fill="#064e3b">Керувати залами, секціями,</text>
+<text x="1110" y="149" text-anchor="middle" font-size="15" fill="#064e3b">тренерами, тарифами</text>
+<ellipse cx="1110" cy="235" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="1110" y="231" text-anchor="middle" font-size="15" fill="#064e3b">Керувати абонементами</text>
+<text x="1110" y="249" text-anchor="middle" font-size="15" fill="#064e3b">і розкладом</text>
+<ellipse cx="1110" cy="335" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="1110" y="340" text-anchor="middle" font-size="15" fill="#064e3b">Публікувати акції</text>
+<ellipse cx="1110" cy="425" rx="135" ry="34" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="1110" y="430" text-anchor="middle" font-size="15" fill="#064e3b">Переглядати звіти</text>
+<g stroke="#0f766e" stroke-width="3" fill="none"><circle cx="90" cy="472" r="14"/><path d="M90 486 V532 M64 502 H116 M90 532 L70 568 M90 532 L110 568"/></g><text x="90" y="592" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f766e">Клієнт</text>
+<g stroke="#0f766e" stroke-width="3" fill="none"><circle cx="1480" cy="282" r="14"/><path d="M1480 296 V342 M1454 312 H1506 M1480 342 L1460 378 M1480 342 L1500 378"/></g><text x="1480" y="402" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f766e">Адміністратор</text>
+<g stroke="#475569" stroke-width="3" fill="none"><circle cx="1480" cy="747" r="14"/><path d="M1480 761 V807 M1454 777 H1506 M1480 807 L1460 843 M1480 807 L1500 843"/></g><text x="1480" y="727" text-anchor="middle" font-size="13" fill="#475569">«система»</text><text x="1480" y="867" text-anchor="middle" font-size="17" font-weight="bold" fill="#475569">Платіжний шлюз</text>
+</svg>

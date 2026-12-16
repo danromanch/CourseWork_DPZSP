@@ -1,0 +1,69 @@
+classDiagram
+  direction LR
+  class API["httpapi.API (Controller)"] {
+    +bookings, quote, cancel
+    +memberships, upgradeCard
+  }
+  class BookingFacade["BookingFacade (Facade)"] {
+    +Quote(user, session, tier) Price
+    +Book(user, session, tier, usePoints, card) Booking
+    +Cancel(user, booking)
+  }
+  class Account["service.Account"] {
+    +UpgradeCard(user, tier, card)
+    +BuyMembership(user, plan, from, card)
+  }
+  class State { <<interface · State>>
+    +Confirm() State
+    +Cancel() State
+    +Complete() State
+    Pending
+    Confirmed
+    Cancelled
+    Completed }
+  class Strategy { <<interface · Strategy>>
+    +Apply(tierPrice, session) float
+    PerSession
+    Hourly }
+  class Price { <<interface · Decorator>>
+    +Amount() float
+    +Notes() string[]
+    MembershipDiscount
+    PromoDiscount
+    PremiumPool }
+  class Gateway { <<interface · Adapter>>
+    +Charge(Request) ref
+    Adapter → legacyProvider }
+  class Bus { <<Observer · Subject>>
+    +Subscribe(type, handler)
+    +Publish(event) }
+  class Accrual { <<Observer>>
+    +onConfirmed(event) }
+  class NotifyService["notify.Service"] { <<Observer>>
+    +Register(bus) }
+  class Creator { <<interface · Factory Method>>
+    +Create() Card
+    StandardCreator
+    PremiumCreator
+    CorporateCreator }
+  class Channel { <<interface · Adapter>>
+    +Send(user, title, body)
+    InApp
+    EmailLog }
+  class Store["store.Store (Repository)"] { PostgreSQL, pgx }
+
+  API --> BookingFacade
+  API --> Account
+  BookingFacade --> State : станом керує
+  BookingFacade --> Strategy : через pricing
+  BookingFacade --> Price : ціна
+  BookingFacade --> Gateway : оплата
+  BookingFacade --> Bus : Publish
+  Account --> Gateway
+  Account --> Creator
+  Accrual ..> Bus : підписка
+  NotifyService ..> Bus : підписка
+  Accrual ..> Creator : яка картка
+  NotifyService o-- Channel
+  BookingFacade ..> Store
+  Account ..> Store

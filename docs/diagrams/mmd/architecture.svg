@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1126" viewBox="0 0 1500 1126" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path d="M1 1 L11 6 L1 11 z" fill="#334155"/></marker></defs>
+<rect width="1500" height="1126" fill="#fff"/>
+<rect x="40" y="40" width="1420" height="110" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+<text x="155.0" y="101.0" text-anchor="middle" font-size="18" font-weight="bold" fill="#334155">Клієнт</text>
+<rect x="710.0" y="58" width="310" height="74" rx="8" fill="#fff" stroke="#0284c7" stroke-width="1.8"/>
+<text x="865.0" y="93.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">Браузер</text>
+<text x="865.0" y="117.0" text-anchor="middle" font-size="12.5" fill="#475569">Vue 3 SPA · Pinia · Router · Tailwind</text>
+<line x1="750.0" y1="150" x2="750.0" y2="194" stroke="#334155" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="40" y="196" width="1420" height="110" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="155.0" y="257.0" text-anchor="middle" font-size="18" font-weight="bold" fill="#334155">Вхід</text>
+<rect x="710.0" y="214" width="310" height="74" rx="8" fill="#fff" stroke="#64748b" stroke-width="1.8"/>
+<text x="865.0" y="249.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">Nginx</text>
+<text x="865.0" y="273.0" text-anchor="middle" font-size="12.5" fill="#475569">статика SPA · проксі /api і /uploads</text>
+<line x1="750.0" y1="306" x2="750.0" y2="350" stroke="#334155" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="40" y="352" width="1420" height="110" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="155.0" y="413.0" text-anchor="middle" font-size="18" font-weight="bold" fill="#334155">Представлення</text>
+<rect x="710.0" y="370" width="310" height="74" rx="8" fill="#fff" stroke="#059669" stroke-width="1.8"/>
+<text x="865.0" y="405.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">httpapi (chi)</text>
+<text x="865.0" y="429.0" text-anchor="middle" font-size="12.5" fill="#475569">REST-контролери · JWT · ролі · валідація</text>
+<line x1="750.0" y1="462" x2="750.0" y2="506" stroke="#334155" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="40" y="508" width="1420" height="110" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="155.0" y="569.0" text-anchor="middle" font-size="18" font-weight="bold" fill="#334155">Прикладний рівень</text>
+<rect x="285.0" y="526" width="275.0" height="74" rx="8" fill="#fff" stroke="#059669" stroke-width="1.8"/>
+<text x="422.5" y="561.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">booking.Facade</text>
+<text x="422.5" y="585.0" text-anchor="middle" font-size="12.5" fill="#475569">Facade: Quote, Book, Cancel</text>
+<rect x="580.0" y="526" width="275.0" height="74" rx="8" fill="#fff" stroke="#059669" stroke-width="1.8"/>
+<text x="717.5" y="561.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">service.Account</text>
+<text x="717.5" y="585.0" text-anchor="middle" font-size="12.5" fill="#475569">картка лояльності, абонементи</text>
+<rect x="875.0" y="526" width="275.0" height="74" rx="8" fill="#fff" stroke="#059669" stroke-width="1.8"/>
+<text x="1012.5" y="561.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">loyalty.Accrual</text>
+<text x="1012.5" y="585.0" text-anchor="middle" font-size="12.5" fill="#475569">Observer: нарахування балів</text>
+<rect x="1170.0" y="526" width="275.0" height="74" rx="8" fill="#fff" stroke="#059669" stroke-width="1.8"/>
+<text x="1307.5" y="561.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">notify.Service</text>
+<text x="1307.5" y="585.0" text-anchor="middle" font-size="12.5" fill="#475569">Observer: сповіщення</text>
+<line x1="750.0" y1="618" x2="750.0" y2="662" stroke="#334155" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="40" y="664" width="1420" height="110" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+<text x="155.0" y="725.0" text-anchor="middle" font-size="18" font-weight="bold" fill="#334155">Доменна логіка</text>
+<rect x="285.0" y="682" width="216.0" height="74" rx="8" fill="#fff" stroke="#ca8a04" stroke-width="1.8"/>
+<text x="393.0" y="717.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">pricing</text>
+<text x="393.0" y="741.0" text-anchor="middle" font-size="12.5" fill="#475569">Strategy + Decorator</text>
+<rect x="521.0" y="682" width="216.0" height="74" rx="8" fill="#fff" stroke="#ca8a04" stroke-width="1.8"/>
+<text x="629.0" y="717.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">booking.State</text>
+<text x="629.0" y="741.0" text-anchor="middle" font-size="12.5" fill="#475569">State: стани бронювання</text>
+<rect x="757.0" y="682" width="216.0" height="74" rx="8" fill="#fff" stroke="#ca8a04" stroke-width="1.8"/>
+<text x="865.0" y="717.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">loyalty.Creator</text>
+<text x="865.0" y="741.0" text-anchor="middle" font-size="12.5" fill="#475569">Factory Method: картки</text>
+<rect x="993.0" y="682" width="216.0" height="74" rx="8" fill="#fff" stroke="#ca8a04" stroke-width="1.8"/>
+<text x="1101.0" y="717.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">payment.Adapter</text>
+<text x="1101.0" y="741.0" text-anchor="middle" font-size="12.5" fill="#475569">Adapter: платіжний шлюз</text>
+<rect x="1229.0" y="682" width="216.0" height="74" rx="8" fill="#fff" stroke="#ca8a04" stroke-width="1.8"/>
+<text x="1337.0" y="717.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">events.Bus</text>
+<text x="1337.0" y="741.0" text-anchor="middle" font-size="12.5" fill="#475569">Observer: шина подій</text>
+<line x1="750.0" y1="774" x2="750.0" y2="818" stroke="#334155" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="40" y="820" width="1420" height="110" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="155.0" y="881.0" text-anchor="middle" font-size="18" font-weight="bold" fill="#334155">Дані</text>
+<rect x="710.0" y="838" width="310" height="74" rx="8" fill="#fff" stroke="#059669" stroke-width="1.8"/>
+<text x="865.0" y="873.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">store (pgx)</text>
+<text x="865.0" y="897.0" text-anchor="middle" font-size="12.5" fill="#475569">репозиторії · вбудовані SQL-міграції</text>
+<line x1="750.0" y1="930" x2="750.0" y2="974" stroke="#334155" stroke-width="2.2" marker-end="url(#a)"/>
+<rect x="40" y="976" width="1420" height="110" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+<text x="155.0" y="1037.0" text-anchor="middle" font-size="18" font-weight="bold" fill="#334155">БД</text>
+<rect x="710.0" y="994" width="310" height="74" rx="8" fill="#fff" stroke="#7c3aed" stroke-width="1.8"/>
+<text x="865.0" y="1029.0" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">PostgreSQL 16</text>
+<text x="865.0" y="1053.0" text-anchor="middle" font-size="12.5" fill="#475569">12 таблиць, міграції 001–005</text>
+<rect x="764.0" y="163.0" width="170" height="22" fill="#fff"/><text x="772.0" y="179.0" font-size="13" font-style="italic" fill="#334155">HTTP · JSON</text>
+<rect x="764.0" y="475.0" width="170" height="22" fill="#fff"/><text x="772.0" y="491.0" font-size="13" font-style="italic" fill="#334155">виклики сервісів</text>
+<rect x="764.0" y="631.0" width="170" height="22" fill="#fff"/><text x="772.0" y="647.0" font-size="13" font-style="italic" fill="#334155">використовує</text>
+<rect x="764.0" y="787.0" width="170" height="22" fill="#fff"/><text x="772.0" y="803.0" font-size="13" font-style="italic" fill="#334155">через репозиторії</text>
+<rect x="764.0" y="943.0" width="170" height="22" fill="#fff"/><text x="772.0" y="959.0" font-size="13" font-style="italic" fill="#334155">SQL</text>
+</svg>

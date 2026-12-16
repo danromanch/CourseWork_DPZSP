@@ -1,0 +1,33 @@
+classDiagram
+  direction LR
+  class Creator {
+    <<interface>>
+    +Create() Card
+  }
+  class Card {
+    <<interface>>
+    +Tier() CardTier
+    +PointsFor(amount) int
+    +UpgradePrice() float
+  }
+  class standardCreator { 5% балів, безкоштовна }
+  class premiumCreator { 10% балів, 500 грн }
+  class corporateCreator { 7% балів, 1500 грн }
+  Creator <|.. standardCreator
+  Creator <|.. premiumCreator
+  Creator <|.. corporateCreator
+  Creator ..> Card : створює
+  class CreatorFor { +CreatorFor(tier) Creator }
+  CreatorFor ..> Creator
+  class Accrual {
+    -bus Bus
+    +onConfirmed(event)
+  }
+  class Bus {
+    +Subscribe(type, handler)
+    +Publish(event)
+  }
+  Accrual ..> Bus : Subscribe(BookingConfirmed)
+  Accrual ..> CreatorFor : яка картка
+  Accrual ..> Card : PointsFor(сума)
+  Accrual ..> Bus : Publish(BonusAwarded)

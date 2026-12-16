@@ -1,0 +1,36 @@
+classDiagram
+  direction TB
+  class Strategy {
+    <<interface>>
+    +Name() string
+    +Apply(tierPrice, session) float
+  }
+  class PerSession { +Apply() "ціна за заняття" }
+  class Hourly { +Apply() "ціна × години" }
+  Strategy <|.. PerSession
+  Strategy <|.. Hourly
+  class Price {
+    <<interface>>
+    +Amount() float
+    +Notes() string[]
+  }
+  class basePrice { amount, note }
+  class MembershipDiscount { -inner Price
+    -percent }
+  class PromoDiscount { -inner Price
+    -percent }
+  class PremiumPool { -inner Price
+    +Amount() 0 }
+  Price <|.. basePrice
+  Price <|.. MembershipDiscount
+  Price <|.. PromoDiscount
+  Price <|.. PremiumPool
+  MembershipDiscount o-- Price : inner
+  PromoDiscount o-- Price : inner
+  PremiumPool o-- Price : inner
+  class Calculate {
+    +Calculate(Input) Price
+  }
+  Calculate ..> Strategy : вибирає за видом заняття
+  Calculate ..> Price : збирає ланцюг
+  note for Calculate "base → Membership → Promo → PremiumPool → округлення"

@@ -1,0 +1,38 @@
+sequenceDiagram
+  autonumber
+  actor K as Клієнт
+  participant UI as Vue SPA
+  participant API as httpapi
+  participant F as BookingFacade
+  participant DB as Store
+  participant P as pricing
+  participant G as Gateway
+  participant B as events.Bus
+  participant A as Accrual
+  participant N as notify
+  K->>UI: дата, година, тариф, картка
+  UI->>API: POST /api/bookings
+  API->>F: Book(...)
+  F->>DB: слот, тариф, картка, знижки
+  F->>P: Calculate(input)
+  P-->>F: ціна
+  F->>DB: CreatePending
+  F->>G: Charge(сума, картка)
+  alt оплата пройшла
+    G-->>F: ref платежу
+    F->>F: State: Pending.Confirm()
+    F->>DB: статус confirmed
+    F->>B: Publish(Confirmed)
+    B->>A: нарахувати бали
+    A->>B: Publish(Bonus)
+    B->>N: сповіщення
+    F-->>API: Booking
+    API-->>UI: 201 Created
+    UI-->>K: підтвердження
+  else відмова
+    G-->>F: помилка
+    F->>DB: DeletePending, бали назад
+    F-->>API: ErrPayment
+    API-->>UI: 402 + причина
+    UI-->>K: причина відмови
+  end

@@ -1,0 +1,26 @@
+classDiagram
+  direction LR
+  class State {
+    <<interface>>
+    +Status() BookingStatus
+    +Confirm() State, error
+    +Cancel() State, error
+    +Complete() State, error
+  }
+  class base { Confirm, Cancel, Complete → ErrInvalidState }
+  class pending { +Confirm() confirmed
+    +Cancel() cancelled }
+  class confirmed { +Cancel() cancelled
+    +Complete() completed }
+  class cancelled { фінальний стан }
+  class completed { фінальний стан }
+  State <|.. pending
+  State <|.. confirmed
+  State <|.. cancelled
+  State <|.. completed
+  base <|-- pending
+  base <|-- confirmed
+  base <|-- cancelled
+  base <|-- completed
+  class Facade { +Book() +Cancel() }
+  Facade ..> State : StateOf(status).Confirm()

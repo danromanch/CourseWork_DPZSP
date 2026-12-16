@@ -1,0 +1,31 @@
+classDiagram
+  direction LR
+  class Gateway {
+    <<interface · Target>>
+    +Charge(ctx, Request) ref, error
+  }
+  class Adapter {
+    -provider legacyProvider
+    +Charge(ctx, Request) ref, error
+  }
+  class legacyProvider {
+    <<Adaptee>>
+    +MakeTransaction(cents, pan, mmyy, cvv) txID, code
+  }
+  Gateway <|.. Adapter
+  Adapter --> legacyProvider : перетворює суму в копійки, картку в pan/mmyy/cvv, код у помилку
+  class Facade { +Book() }
+  Facade ..> Gateway
+  class Channel {
+    <<interface · Target>>
+    +Send(ctx, userID, title, body) error
+  }
+  class InApp { +Send() запис у notifications }
+  class EmailLog { +Send() імітація e-mail у журнал }
+  Channel <|.. InApp
+  Channel <|.. EmailLog
+  class notifyService["notify.Service"] {
+    -channels Channel[]
+    +Register(bus)
+  }
+  notifyService o-- Channel

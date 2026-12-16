@@ -1,0 +1,90 @@
+erDiagram
+  users ||--o{ bookings : робить
+  users ||--|| loyalty_cards : має
+  users ||--o{ notifications : отримує
+  users ||--o{ user_memberships : купує
+  halls ||--o{ sections : містить
+  halls ||--o{ sessions : має
+  trainers |o--o{ sections : веде
+  sections |o--o{ sessions : розклад
+  sessions ||--o{ bookings : резервується
+  tiers |o--o{ bookings : тариф
+  halls |o--o{ tiers : "тарифи залу"
+  sections |o--o{ tiers : "тарифи секції"
+  halls |o--o{ membership_plans : "плани залу"
+  sections |o--o{ membership_plans : "плани секції"
+  membership_plans ||--o{ user_memberships : продається
+  users { bigint id PK
+    text email UK
+    text password_hash
+    text name
+    text phone
+    text photo_url
+    text preferences
+    text role }
+  halls { bigint id PK
+    text name
+    text address
+    int capacity
+    bool loyalty_enabled }
+  trainers { bigint id PK
+    text name
+    text bio }
+  sections { bigint id PK
+    text name
+    text sport
+    text level
+    text age_group
+    bool loyalty_enabled
+    bigint hall_id FK
+    bigint trainer_id FK }
+  sessions { bigint id PK
+    text kind
+    timestamptz starts_at
+    timestamptz ends_at
+    int capacity
+    bool is_pool
+    bigint hall_id FK
+    bigint section_id FK }
+  bookings { bigint id PK
+    text status
+    numeric price
+    int points_earned
+    int points_used
+    text tier_name
+    bigint user_id FK
+    bigint session_id FK
+    bigint tier_id FK }
+  tiers { bigint id PK
+    text name
+    text perks
+    numeric price
+    int position
+    bigint hall_id FK
+    bigint section_id FK }
+  membership_plans { bigint id PK
+    text name
+    text kind
+    numeric price
+    int days
+    int discount_percent
+    bigint hall_id FK
+    bigint section_id FK }
+  user_memberships { bigint id PK
+    numeric price
+    timestamptz valid_from
+    timestamptz valid_until
+    bigint user_id FK
+    bigint plan_id FK }
+  loyalty_cards { bigint user_id PK
+    text tier
+    int points }
+  promotions { bigint id PK
+    text title
+    int percent
+    bool active }
+  notifications { bigint id PK
+    text title
+    text body
+    bool read
+    bigint user_id FK }

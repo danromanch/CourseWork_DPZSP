@@ -54,7 +54,7 @@ Vue SPA ──HTTP/JSON──> httpapi (controllers) ──> booking.Facade / se
 
 Principles: SOLID (small consumer-side interfaces, wiring only in `cmd/server/main.go`), GRASP (Controller, Information Expert, Creator, Pure Fabrication, Indirection, Protected Variations), KISS, YAGNI (no ORM, no broker, no extra roles), DRY (one error mapper, generic row scanning, one CRUD component in the admin UI).
 
-UML sources (PlantUML) are in `docs/diagrams`.
+UML diagrams are in `docs/diagrams` (PNG). Sources: Mermaid files in `docs/diagrams/mmd`, plus `gen_usecase.py` and `gen_architecture.py` for the two hand-laid-out SVG diagrams; `render.mjs` renders them (`npm i mermaid playwright`, then `node render.mjs path/to/mermaid.min.js out-dir`).
 
 ## REST API
 
