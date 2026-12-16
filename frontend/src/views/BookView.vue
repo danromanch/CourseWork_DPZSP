@@ -33,6 +33,7 @@ const sessions = ref<Session[]>([])
 const pickedDate = ref('')
 const pickedSession = ref<number | null>(null)
 const pickedTier = ref<number | null>(null)
+const pickedPlan = ref<number | null>(null)
 const month = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
 const loading = ref(true)
 const mine = ref(new Set<number>()) // sessions the user has already booked
@@ -57,6 +58,7 @@ onMounted(async () => {
   }
   plans.value = await api.get<MembershipPlan[]>(`/membership-plans?${isHall.value ? 'hallId' : 'sectionId'}=${props.id}`)
   pickedTier.value = tiers.value[0]?.id ?? null
+  pickedPlan.value = plans.value[0]?.id ?? null
   if (auth.isAuthed) {
     const list = await api.get<Booking[]>('/bookings')
     owned.value = await api.get<UserMembership[]>('/memberships')
@@ -88,12 +90,15 @@ const slots = computed(() => sessions.value.filter((s) => dateKey(new Date(s.sta
 watch(pickedDate, () => (pickedSession.value = null))
 
 const session = computed(() => sessions.value.find((s) => s.id === pickedSession.value) ?? null)
+const plan = computed(() => plans.value.find((p) => p.id === pickedPlan.value) ?? null)
 const tier = computed(() => tiers.value.find((t) => t.id === pickedTier.value) ?? null)
 const hours = computed(() => (session.value ? Math.max((+new Date(session.value.endsAt) - +new Date(session.value.startsAt)) / 3.6e6, 1) : 1))
 const total = computed(() => (tier.value ? tier.value.price * (isHall.value ? hours.value : 1) : 0))
 
 function toCheckout() {
-  const target = { path: '/checkout', query: { session: String(pickedSession.value), tier: String(pickedTier.value) } }
+  const target = mode.value === 'single'
+    ? { path: '/checkout', query: { session: String(pickedSession.value), tier: String(pickedTier.value) } }
+    : { path: `/membership/${pickedPlan.value}`, query: { from: pickedDate.value } }
   if (!auth.isAuthed) router.push({ path: '/login', query: { next: router.resolve(target).fullPath } })
   else router.push(target)
 }
@@ -149,14 +154,14 @@ function toCheckout() {
           <p class="mb-3 text-sm text-slate-500">Абонемент діє тільки в цьому {{ isHall ? 'залі' : 'занятті' }} і дає знижку на бронювання в обраний період. Разове бронювання на один день — у режимі «Бронювання на один день».</p>
           <p v-if="!plans.length" class="text-sm text-slate-500">Для цього закладу абонементів немає.</p>
           <div class="grid gap-3 sm:grid-cols-2">
-            <div v-for="pl in plans" :key="pl.id" class="rounded-xl border border-slate-200 p-4">
+            <label v-for="pl in plans" :key="pl.id" class="cursor-pointer rounded-xl border p-4 transition"
+              :class="pickedPlan === pl.id ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200' : 'border-slate-200 bg-white hover:border-emerald-400'">
+              <input v-model="pickedPlan" type="radio" :value="pl.id" class="sr-only" />
               <div class="flex items-baseline justify-between"><span class="font-semibold">{{ pl.name }}</span><span class="font-bold">{{ money(pl.price) }}</span></div>
               <p class="mt-1 text-sm text-slate-600">−{{ pl.discountPercent }}% на бронювання · {{ pl.days }} днів · {{ pl.kind === 'corporate' ? 'корпоративний' : 'місячний' }}</p>
               <p v-if="pickedDate" class="mt-1 text-sm font-medium text-slate-800">З {{ startLabel }} по {{ periodEnd(pl.days) }}</p>
               <p v-for="m in ownedFor(pl.id)" :key="m.id" class="mt-1 text-xs text-emerald-700">✓ уже є: {{ new Date(m.validFrom).toLocaleDateString('uk-UA') }} – {{ lastDay(m.validUntil) }}</p>
-              <RouterLink v-if="pickedDate" :to="auth.isAuthed ? `/membership/${pl.id}?from=${pickedDate}` : { path: '/login', query: { next: `/membership/${pl.id}?from=${pickedDate}` } }" class="btn mt-3 inline-block">Придбати</RouterLink>
-              <p v-else class="mt-2 text-xs text-slate-500">Оберіть першу добу в календарі.</p>
-            </div>
+            </label>
           </div>
         </div>
 
@@ -176,21 +181,28 @@ function toCheckout() {
         </div>
       </div>
 
-      <aside v-if="mode === 'single'" class="lg:col-span-2">
+      <aside class="lg:col-span-2">
         <div class="card sticky top-4 space-y-3">
-          <h2 class="font-semibold">Ваше бронювання</h2>
-          <dl class="space-y-1 text-sm">
+          <h2 class="font-semibold">{{ mode === 'single' ? 'Ваше бронювання' : 'Ваш абонемент' }}</h2>
+          <dl v-if="mode === 'single'" class="space-y-1 text-sm">
             <div class="flex justify-between"><dt class="text-slate-500">Заклад</dt><dd class="text-right">{{ title }}</dd></div>
             <div class="flex justify-between"><dt class="text-slate-500">Дата</dt><dd>{{ session ? longDate(session.startsAt) : '—' }}</dd></div>
             <div class="flex justify-between"><dt class="text-slate-500">Час</dt><dd>{{ session ? `${timeOnly(session.startsAt)}–${timeOnly(session.endsAt)}` : '—' }}</dd></div>
             <div class="flex justify-between"><dt class="text-slate-500">Тариф</dt><dd>{{ tier?.name ?? '—' }}</dd></div>
           </dl>
+          <dl v-else class="space-y-1 text-sm">
+            <div class="flex justify-between"><dt class="text-slate-500">Заклад</dt><dd class="text-right">{{ title }}</dd></div>
+            <div class="flex justify-between"><dt class="text-slate-500">Початок</dt><dd>{{ startLabel || '—' }}</dd></div>
+            <div class="flex justify-between"><dt class="text-slate-500">Кінець</dt><dd>{{ plan && pickedDate ? periodEnd(plan.days) : '—' }}</dd></div>
+            <div class="flex justify-between"><dt class="text-slate-500">Абонемент</dt><dd>{{ plan?.name ?? '—' }}</dd></div>
+            <div class="flex justify-between"><dt class="text-slate-500">Знижка</dt><dd>{{ plan ? `−${plan.discountPercent}%` : '—' }}</dd></div>
+          </dl>
           <div class="flex items-baseline justify-between border-t border-slate-100 pt-3">
-            <span class="text-slate-500">Орієнтовна сума</span>
-            <span class="text-2xl font-bold">{{ money(total) }}</span>
+            <span class="text-slate-500">{{ mode === 'single' ? 'Орієнтовна сума' : 'До сплати' }}</span>
+            <span class="text-2xl font-bold">{{ money(mode === 'single' ? total : (plan?.price ?? 0)) }}</span>
           </div>
-          <p class="text-xs text-slate-500">Остаточна сума з урахуванням акцій і картки лояльності буде показана на сторінці оплати.</p>
-          <button class="btn w-full" :disabled="!session || !tier" @click="toCheckout">{{ auth.isAuthed ? 'Перейти до оплати' : 'Увійти й оплатити' }}</button>
+          <p v-if="mode === 'single'" class="text-xs text-slate-500">Остаточна сума з урахуванням акцій і картки лояльності буде показана на сторінці оплати.</p>
+          <button class="btn w-full" :disabled="mode === 'single' ? (!session || !tier) : (!plan || !pickedDate)" @click="toCheckout">{{ auth.isAuthed ? 'Перейти до оплати' : 'Увійти й оплатити' }}</button>
         </div>
       </aside>
     </div>
