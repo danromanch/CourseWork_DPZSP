@@ -1,6 +1,6 @@
 // Package pricing computes the price of a booking.
 //
-// Strategy: how a membership changes the base price.
+// Strategy: how the tier price is applied (per session or per hour).
 // Decorator: loyalty and promotion rules are stacked on top of that price.
 package pricing
 
@@ -11,43 +11,37 @@ import (
 	"sportbook/internal/domain"
 )
 
-// Strategy is chosen by the user's membership (GoF Strategy).
+// Strategy turns the tier price into the base price of a session (GoF Strategy).
 type Strategy interface {
 	Name() string
-	Apply(base float64) float64
+	Apply(tierPrice float64, s domain.Session) float64
 }
 
-type OneTime struct{}
+// PerSession: the tier price is paid once for the session (a seat in a section).
+type PerSession struct{}
 
-func (OneTime) Name() string               { return "разове відвідування" }
-func (OneTime) Apply(base float64) float64 { return base }
+func (PerSession) Name() string                              { return "тариф за заняття" }
+func (PerSession) Apply(p float64, _ domain.Session) float64 { return p }
 
-type Monthly struct{}
+// Hourly: the tier price is paid per hour (rental of a whole hall).
+type Hourly struct{}
 
-func (Monthly) Name() string          { return "місячний абонемент" }
-func (Monthly) Apply(float64) float64 { return 0 }
-
-type Corporate struct{ Discount float64 }
-
-func (Corporate) Name() string { return "корпоративний абонемент" }
-func (c Corporate) Apply(base float64) float64 {
-	return base * (1 - c.Discount)
+func (Hourly) Name() string { return "тариф за годину" }
+func (Hourly) Apply(p float64, s domain.Session) float64 {
+	return p * math.Max(s.Hours(), 1)
 }
 
-// strategies is a registry: a new membership type only adds a line here (OCP).
-var strategies = map[domain.MembershipType]Strategy{
-	domain.MembershipMonthly:   Monthly{},
-	domain.MembershipCorporate: Corporate{Discount: 0.3},
+// strategies is a registry: a new booking kind only adds a line here (OCP).
+var strategies = map[domain.SessionKind]Strategy{
+	domain.KindSection: PerSession{},
+	domain.KindHall:    Hourly{},
 }
 
-func StrategyFor(m *domain.Membership) Strategy {
-	if m == nil {
-		return OneTime{}
-	}
-	if s, ok := strategies[m.Type]; ok {
+func StrategyFor(k domain.SessionKind) Strategy {
+	if s, ok := strategies[k]; ok {
 		return s
 	}
-	return OneTime{}
+	return PerSession{}
 }
 
 // Price is the component interface of the Decorator.
@@ -64,7 +58,7 @@ type basePrice struct {
 func (b basePrice) Amount() float64 { return b.amount }
 func (b basePrice) Notes() []string { return []string{b.note} }
 
-// PremiumPool makes the pool free for premium card holders.
+// PremiumPool makes the basic pool tier free for premium card holders.
 type PremiumPool struct{ Inner Price }
 
 func (p PremiumPool) Amount() float64 { return 0 }
@@ -85,21 +79,21 @@ func (p PromoDiscount) Notes() []string {
 
 // Input collects everything the calculator needs.
 type Input struct {
-	Base         float64
-	IsPool       bool
-	Membership   *domain.Membership
-	Tier         domain.CardTier
+	Session      domain.Session
+	Tier         domain.Tier
+	CardTier     domain.CardTier
 	PromoPercent float64
 }
 
 // Calculate builds the decorator chain and returns the final price.
 func Calculate(in Input) Price {
-	s := StrategyFor(in.Membership)
-	var p Price = basePrice{amount: s.Apply(in.Base), note: s.Name()}
+	s := StrategyFor(in.Session.Kind)
+	var p Price = basePrice{amount: s.Apply(in.Tier.Price, in.Session), note: fmt.Sprintf("«%s»: %s", in.Tier.Name, s.Name())}
 	if in.PromoPercent > 0 {
 		p = PromoDiscount{Inner: p, Percent: in.PromoPercent}
 	}
-	if in.Tier == domain.TierPremium && in.IsPool {
+	// Loyalty perks work only where the hall or section takes part in the loyalty program.
+	if in.Session.LoyaltyEnabled && in.CardTier == domain.TierPremium && in.Session.IsPool && in.Tier.Position == 0 {
 		p = PremiumPool{Inner: p}
 	}
 	return rounded{p}
