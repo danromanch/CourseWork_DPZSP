@@ -2,12 +2,15 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
-import type { Hall, Section } from '../api/types'
+import type { Hall, Section, Trainer } from '../api/types'
 import { ages, levels, money, sportNames } from '../format'
 
 const route = useRoute()
 const router = useRouter()
-const tab = computed<'sections' | 'halls'>(() => (route.query.tab === 'halls' ? 'halls' : 'sections'))
+const tab = computed<'sections' | 'halls' | 'trainers'>(() => (route.query.tab === 'halls' ? 'halls' : route.query.tab === 'trainers' ? 'trainers' : 'sections'))
+const trainers = ref<Trainer[]>([])
+const allSections = ref<Section[]>([])
+const sectionsOf = (t: Trainer) => allSections.value.filter((s) => s.trainerId === t.id)
 const sections = ref<Section[]>([])
 const halls = ref<Hall[]>([])
 const sports = ref<string[]>([])
@@ -20,7 +23,9 @@ async function loadSections() {
 }
 
 onMounted(async () => {
-  ;[halls.value, sports.value] = await Promise.all([api.get<Hall[]>('/halls'), api.get<string[]>('/sports')])
+  ;[halls.value, sports.value, trainers.value, allSections.value] = await Promise.all([
+    api.get<Hall[]>('/halls'), api.get<string[]>('/sports'), api.get<Trainer[]>('/trainers'), api.get<Section[]>('/sections'),
+  ])
   await loadSections()
   loading.value = false
 })
@@ -42,6 +47,9 @@ const setTab = (t: string) => router.replace({ path: '/catalog', query: { tab: t
         </button>
         <button class="rounded-md px-4 py-1.5" :class="tab === 'halls' ? 'bg-emerald-600 text-white' : 'text-slate-600'" @click="setTab('halls')">
           Зали <span class="opacity-70">({{ halls.length }})</span>
+        </button>
+        <button class="rounded-md px-4 py-1.5" :class="tab === 'trainers' ? 'bg-emerald-600 text-white' : 'text-slate-600'" @click="setTab('trainers')">
+          Тренери <span class="opacity-70">({{ trainers.length }})</span>
         </button>
       </div>
     </div>
@@ -90,6 +98,24 @@ const setTab = (t: string) => router.replace({ path: '/catalog', query: { tab: t
           </div>
         </li>
       </ul>
+    </template>
+
+    <template v-else-if="tab === 'trainers'">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div v-for="t in trainers" :key="t.id" class="card">
+          <div class="flex items-center gap-3">
+            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-lg font-bold text-emerald-700">{{ t.name[0] }}</div>
+            <h2 class="text-lg font-semibold">{{ t.name }}</h2>
+          </div>
+          <p class="mt-3 text-sm text-slate-600">{{ t.bio }}</p>
+          <div class="mt-3 space-y-2">
+            <div v-for="s in sectionsOf(t)" :key="s.id" class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+              <span>{{ s.name }} <span class="text-slate-500">· {{ s.hallName }}</span></span>
+              <RouterLink :to="`/book/section/${s.id}`" class="text-emerald-700 hover:underline">Бронювати →</RouterLink>
+            </div>
+          </div>
+        </div>
+      </div>
     </template>
 
     <template v-else>

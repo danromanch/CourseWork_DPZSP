@@ -20,7 +20,7 @@ Demo halls, sections, trainers, tiers for every hall and section, a 30-day sched
 
 ## Features
 
-- Landing page and a separate catalog with two lists: halls (hourly rental) and sections (classes with a trainer); filters by sport, level and age group
+- Landing page and a separate catalog with three lists: sections (classes with a trainer), halls (hourly rental) and trainers; filters by sport, level and age group
 - «Бронювати» opens a calendar of available dates, then free hours, then the tiers of that hall or section (each one has its own set of up to 4)
 - Checkout with a mock card payment: only the card `4111 1111 1111 1111` is approved (any future expiry, any 3-digit CVC); other cards are declined with a reason
 - Personal cabinet: booking history, profile with photo, loyalty card (upgrade is paid with the same mock card form)
