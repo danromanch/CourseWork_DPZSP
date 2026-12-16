@@ -23,6 +23,7 @@ type Event struct {
 	Title   string
 	Message string
 	Amount  float64 // booking price for BookingConfirmed
+	Loyalty bool    // whether the booked hall or section takes part in the loyalty program
 	Ref     int64   // booking id
 }
 

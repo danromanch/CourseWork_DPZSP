@@ -26,6 +26,9 @@ func NewAccrual(r Repository, b *events.Bus) *Accrual { return &Accrual{repo: r,
 func (a *Accrual) Register() { a.bus.Subscribe(events.BookingConfirmed, a.onConfirmed) }
 
 func (a *Accrual) onConfirmed(ctx context.Context, e events.Event) {
+	if !e.Loyalty {
+		return
+	}
 	c, err := a.repo.Card(ctx, e.UserID)
 	if err != nil {
 		slog.Error("accrual: card", "err", err)
