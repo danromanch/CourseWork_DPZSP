@@ -103,7 +103,7 @@ const unread = () => notes.value.filter((n) => !n.read).length
         <li v-for="b in bookings" :key="b.id" class="flex flex-wrap items-center justify-between gap-3 py-3">
           <div>
             <div class="font-medium">{{ b.sessionTitle }} <span class="text-sm font-normal text-slate-500">· «{{ b.tierName }}»</span></div>
-            <div class="text-sm text-slate-500">{{ dateTime(b.startsAt) }} · {{ b.hallName }} · {{ money(b.price) }}<span v-if="b.pointsEarned"> · +{{ b.pointsEarned }} балів</span></div>
+            <div class="text-sm text-slate-500">{{ dateTime(b.startsAt) }} · {{ b.hallName }} · {{ money(b.price) }}<span v-if="b.pointsUsed"> · оплачено {{ b.pointsUsed }} балами</span><span v-if="b.pointsEarned"> · +{{ b.pointsEarned }} балів</span></div>
           </div>
           <div class="flex items-center gap-2">
             <span class="badge" :class="statusClass[b.status]">{{ statuses[b.status] }}</span>
@@ -125,6 +125,7 @@ const unread = () => notes.value.filter((n) => !n.read).length
       <div class="card space-y-3">
         <h2 class="text-lg font-semibold">Ваша картка</h2>
         <p v-if="card" class="text-sm">Рівень: <b>{{ tiers[card.tier] }}</b> · {{ card.points }} балів</p>
+        <p class="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-800">1 бал = 1 грн. Бали можна витратити на сторінці оплати бронювання.</p>
         <ul class="space-y-1 text-sm text-slate-600">
           <li>Стандартна: 5% балів від суми бронювання</li>
           <li>Преміум: 10% балів і безкоштовний базовий тариф басейну</li>

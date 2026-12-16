@@ -137,13 +137,14 @@ func (a *API) createBooking(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		SessionID int64        `json:"sessionId"`
 		TierID    int64        `json:"tierId"`
+		UsePoints bool         `json:"usePoints"`
 		Card      payment.Card `json:"card"`
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, err)
 		return
 	}
-	b, err := a.booking.Book(r.Context(), claimsFrom(r).UserID, in.SessionID, in.TierID, in.Card)
+	b, err := a.booking.Book(r.Context(), claimsFrom(r).UserID, in.SessionID, in.TierID, in.UsePoints, in.Card)
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -187,7 +188,12 @@ func (a *API) quote(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"price": p.Amount(), "notes": p.Notes(), "session": sess, "tier": tier})
+	maxPoints, err := a.booking.PointsToSpend(r.Context(), claimsFrom(r).UserID, p.Amount())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"price": p.Amount(), "notes": p.Notes(), "session": sess, "tier": tier, "maxPoints": maxPoints})
 }
 
 func (a *API) loyalty(w http.ResponseWriter, r *http.Request) {

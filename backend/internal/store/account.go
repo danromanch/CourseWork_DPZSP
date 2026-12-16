@@ -17,7 +17,7 @@ func (s *Store) SetTier(ctx context.Context, userID int64, tier domain.CardTier)
 }
 
 func (s *Store) AddPoints(ctx context.Context, userID int64, points int) error {
-	return affected(s.pool.Exec(ctx, `UPDATE loyalty_cards SET points = points + $2 WHERE user_id=$1`, userID, points))
+	return affected(s.pool.Exec(ctx, `UPDATE loyalty_cards SET points = points + $2 WHERE user_id=$1 AND points + $2 >= 0`, userID, points))
 }
 
 // ---- promotions ----

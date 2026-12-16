@@ -7,7 +7,7 @@ import (
 	"sportbook/internal/domain"
 )
 
-const bookingSelect = `SELECT b.id, b.user_id, b.session_id, b.status, b.price, b.points_earned, b.payment_ref, b.tier_name, b.created_at,
+const bookingSelect = `SELECT b.id, b.user_id, b.session_id, b.status, b.price, b.points_earned, b.points_used, b.payment_ref, b.tier_name, b.created_at,
   x.title AS session_title, x.starts_at, h.name AS hall_name, u.email AS user_email
   FROM bookings b JOIN sessions x ON x.id = b.session_id JOIN halls h ON h.id = x.hall_id JOIN users u ON u.id = b.user_id`
 
@@ -66,6 +66,10 @@ func (s *Store) DeletePending(ctx context.Context, id int64) error {
 func (s *Store) SetBookingStatus(ctx context.Context, id int64, status domain.BookingStatus, ref string) error {
 	return affected(s.pool.Exec(ctx, `UPDATE bookings SET status=$2, payment_ref = CASE WHEN $3 = '' THEN payment_ref ELSE $3 END WHERE id=$1`,
 		id, status, ref))
+}
+
+func (s *Store) SetPointsUsed(ctx context.Context, id int64, points int) error {
+	return affected(s.pool.Exec(ctx, `UPDATE bookings SET points_used=$2 WHERE id=$1`, id, points))
 }
 
 func (s *Store) SetBookingPoints(ctx context.Context, id int64, points int) error {

@@ -117,6 +117,7 @@ type Booking struct {
 	Status         BookingStatus `db:"status" json:"status"`
 	Price          float64       `db:"price" json:"price"`
 	PointsEarned   int           `db:"points_earned" json:"pointsEarned"`
+	PointsUsed     int           `db:"points_used" json:"pointsUsed"`
 	PaymentRef     string        `db:"payment_ref" json:"paymentRef"`
 	TierName       string        `db:"tier_name" json:"tierName"`
 	CreatedAt      time.Time     `db:"created_at" json:"createdAt"`

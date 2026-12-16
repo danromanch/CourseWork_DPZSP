@@ -22,7 +22,10 @@ onMounted(async () => {
   }
 })
 
-const free = computed(() => (quote.value?.price ?? 1) === 0)
+const usePoints = ref(false)
+const spent = computed(() => (usePoints.value ? quote.value?.maxPoints ?? 0 : 0))
+const toPay = computed(() => (quote.value?.price ?? 0) - spent.value)
+const free = computed(() => quote.value !== null && toPay.value <= 0)
 
 async function pay() {
   if (!quote.value) return
@@ -30,7 +33,7 @@ async function pay() {
   busy.value = true
   try {
     done.value = await api.post<Booking>('/bookings', {
-      sessionId: quote.value.session.id, tierId: quote.value.tier.id, card: free.value ? {} : { ...card },
+      sessionId: quote.value.session.id, tierId: quote.value.tier.id, usePoints: usePoints.value, card: free.value ? {} : { ...card },
     })
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : 'Помилка оплати'
@@ -50,7 +53,8 @@ async function pay() {
       <div class="rounded-lg bg-slate-50 p-4 text-left text-sm">
         <div class="font-semibold">{{ done.sessionTitle }} · «{{ done.tierName }}»</div>
         <div class="text-slate-600">{{ longDate(done.startsAt) }}, {{ timeOnly(done.startsAt) }} · {{ done.hallName }}</div>
-        <div class="mt-2">Сплачено: <b>{{ money(done.price) }}</b><span v-if="done.paymentRef" class="text-slate-500"> · {{ done.paymentRef }}</span></div>
+        <div class="mt-2">Вартість: <b>{{ money(done.price) }}</b><span v-if="done.paymentRef" class="text-slate-500"> · {{ done.paymentRef }}</span></div>
+        <div v-if="done.pointsUsed" class="text-slate-600">Сплачено балами: {{ done.pointsUsed }}</div>
         <div v-if="done.pointsEarned" class="text-emerald-700">+{{ done.pointsEarned }} бонусних балів</div>
         <div v-if="done.priceBreakdown" class="mt-1 text-xs text-slate-500">{{ done.priceBreakdown }}</div>
       </div>
@@ -63,11 +67,15 @@ async function pay() {
     <div v-else-if="quote" class="grid gap-6 md:grid-cols-5">
       <div class="card space-y-4 md:col-span-3">
         <h1 class="text-xl font-bold">Оплата</h1>
+        <label v-if="quote.maxPoints > 0" class="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
+          <input v-model="usePoints" type="checkbox" class="mt-1 h-4 w-4" />
+          <span>Оплатити бонусними балами: <b>−{{ quote.maxPoints }} балів</b> = −{{ money(quote.maxPoints) }} (1 бал = 1 грн)</span>
+        </label>
         <CardForm v-if="!free" v-model="card" />
-        <p v-else class="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">Для цього бронювання оплата не потрібна: сума становить 0 грн.</p>
+        <p v-else class="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">Оплата карткою не потрібна: сума до сплати становить 0 грн.</p>
         <p v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
         <button class="btn w-full py-3 text-base" :disabled="busy" @click="pay">
-          {{ busy ? 'Обробка…' : free ? 'Підтвердити бронювання' : `Сплатити ${money(quote.price)}` }}
+          {{ busy ? 'Обробка…' : free ? 'Підтвердити бронювання' : `Сплатити ${money(toPay)}` }}
         </button>
       </div>
       <aside class="card h-fit space-y-3 md:col-span-2">
@@ -83,7 +91,7 @@ async function pay() {
         </div>
         <ul class="list-inside list-disc text-xs text-slate-500"><li v-for="n in quote.notes" :key="n">{{ n }}</li></ul>
         <div class="flex items-baseline justify-between border-t border-slate-100 pt-3">
-          <span class="text-slate-500">До сплати</span><span class="text-2xl font-bold">{{ money(quote.price) }}</span>
+          <span class="text-slate-500">До сплати</span><span class="text-2xl font-bold">{{ money(toPay) }}</span>
         </div>
       </aside>
     </div>
